@@ -1,0 +1,13 @@
+# Small hot slab used by gates G3-G5 (local, oversubscribed runs).
+# 24x6x6 unit cells, slab = 12 cells along x (f = 1/2): 1728 atoms.
+vproc      4 2 1
+ucells     24 6 6
+density    0.8
+init_temp  2.0
+dt         0.005
+steps      100
+step_avg   10
+slab_frac  0.5
+init_mode  global
+seed       2026
+lb_mode    off

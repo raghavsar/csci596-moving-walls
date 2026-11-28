@@ -12,7 +12,7 @@ ROOT=$PWD
 MPIRUN=${MPIRUN:-mpirun --oversubscribe}
 WORK=$ROOT/tests/_work
 mkdir -p "$WORK"
-GATES=${*:-G1 G2}
+GATES=${*:-G1 G2 G3 G4}
 RESULTS=()
 NFAIL=0
 
@@ -68,6 +68,60 @@ gate_G2() {  # LB off + uniform walls + uniform density == pmd_irecv
     fi
   done
   if [ $ok -eq 1 ]; then pass G2 "$detail"; else fail G2 "$detail"; fi
+}
+
+#----------------------------------------------------------------------
+# Helper: run mwmd on $1 ranks in a fresh dir $2 with extra args
+run_mwmd() {
+  local P=$1 d=$2 exe=$3; shift 3
+  rm -rf "$d"; mkdir -p "$d"
+  (cd "$d" && $MPIRUN -n "$P" "$ROOT/build/$exe" "$ROOT/tests/g34/slab.in" csv=out.csv "$@" >out.txt 2>&1)
+}
+LONG=${LONG:-10000}   # steps of the long drift runs
+
+#----------------------------------------------------------------------
+gate_G3() {  # Conservation: exact atom count every step, drift on vs off
+  make -s mwmd debug >/dev/null 2>&1
+  local d=$WORK/g3 detail="" ok=1 r
+  # (a) debug build: count + ownership asserted after EVERY atom_move
+  run_mwmd 8 "$d/debug_uniform" mwmd_debug steps=2000
+  [ $? -eq 0 ] && grep -q "CPU & COMT" "$d/debug_uniform/out.txt" || { ok=0; detail+="debug uniform walls aborted; "; }
+  run_mwmd 8 "$d/debug_jitter" mwmd_debug steps=2000 wall_jitter=0.2 wall_seed=7
+  [ $? -eq 0 ] && grep -q "CPU & COMT" "$d/debug_jitter/out.txt" || { ok=0; detail+="debug jittered walls aborted; "; }
+  [ $ok -eq 1 ] && detail+="debug: count+ownership checked every step (2x2000 steps, P=8); "
+  # (b) LB off long run: reference drift for the LB-on comparison
+  run_mwmd 8 "$d/off" mwmd steps=$LONG step_avg=100
+  detail+="LB off drift: $(python3 tests/gatecheck.py drift "$d/off/out.csv"); "
+  if [ -f "$ROOT/src/balance.c" ]; then
+    run_mwmd 8 "$d/on" mwmd steps=$LONG step_avg=100 lb_mode=count lb_every=50
+    r=$(python3 tests/gatecheck.py drift-compare "$d/off/out.csv" "$d/on/out.csv" --factor 2) || ok=0
+    detail+="LB on vs off: $r; "
+  else
+    detail+="(LB-on comparison: rebalancer not built yet); "
+  fi
+  if [ $ok -eq 1 ]; then pass G3 "$detail"; else fail G3 "$detail"; fi
+}
+
+#----------------------------------------------------------------------
+gate_G4() {  # Arbitrary fixed walls give the same trajectory as uniform walls
+  make -s mwmd >/dev/null 2>&1
+  local d=$WORK/g4 detail="" ok=1 r
+  run_mwmd 8  "$d/u8"  mwmd
+  run_mwmd 8  "$d/j8"  mwmd wall_jitter=0.2 wall_seed=11
+  run_mwmd 16 "$d/j16" mwmd vproc=4,2,2 wall_jitter=0.2 wall_seed=12
+  run_mwmd 16 "$d/x16" mwmd vproc=8,2,1 walls_x=3,6,9,12,20,28,33,38 wall_jitter=0.2 wall_seed=13
+  run_mwmd 1  "$d/s1"  mwmd vproc=1,1,1
+  for c in j8 j16 x16 s1; do
+    r=$(python3 tests/gatecheck.py compare "$d/u8/out.csv" "$d/$c/out.csv" --rtol 1e-8) || ok=0
+    detail+="$c vs u8: $r; "
+  done
+  run_mwmd 8 "$d/u8long" mwmd steps=$LONG step_avg=100
+  run_mwmd 8 "$d/j8long" mwmd steps=$LONG step_avg=100 wall_jitter=0.2 wall_seed=11
+  r=$(python3 tests/gatecheck.py drift-compare "$d/u8long/out.csv" "$d/j8long/out.csv" --factor 2) || ok=0
+  detail+="long drift jitter vs uniform: $r; "
+  r=$(python3 tests/gatecheck.py drift-compare "$d/j8long/out.csv" "$d/u8long/out.csv" --factor 2) || ok=0
+  detail+="uniform vs jitter: $r"
+  if [ $ok -eq 1 ]; then pass G4 "$detail"; else fail G4 "$detail"; fi
 }
 
 #----------------------------------------------------------------------

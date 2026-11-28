@@ -64,6 +64,8 @@ typedef struct {
   char csv[MAXPATH];       /* Global time series (rank 0) */
   char rank_csv[MAXPATH];  /* Per-rank load time series (rank 0) */
   char dump_prefix[MAXPATH];
+  char profile_csv[MAXPATH]; /* x-density profile every step_avg steps */
+  int profile_bins;
   int dump_every;
 } Params;
 
@@ -103,6 +105,8 @@ extern double n_acc_lb;       /* Sum of n over steps since last rebalance */
 extern double t_rebal_total;
 extern double t_start;       /* MPI_Wtime() at the start of the MD loop */
 extern int n_rebal;
+extern int mig_passes;         /* atom_move passes spent in rebalancing */
+extern double t_prog0;        /* MPI_Wtime() right after MPI_Init */
 
 /* Functions----------------------------------------------------------*/
 /* mwmd.c */
@@ -130,7 +134,11 @@ int count_outside(void);
 int migrate_until_clean(void);
 void check_ownership(const char *where);
 
+/* balance.c */
+void rebalance(int mode);
+
 /* io.c */
+void dump_xyz(void);
 void read_params(int argc, char **argv);
 void print_params(FILE *fp, const char *prefix);
 void output_open(void);

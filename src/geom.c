@@ -26,11 +26,25 @@ static void validate_walls(int a) {
 }
 
 /*--------------------------------------------------------------------*/
+void widths_from_walls(int a) {
+/*--------------------------------------------------------------------*/
+  int k;
+  for (k=0; k<vproc[a]; k++) width[a][k] = wall[a][k+1] - wall[a][k];
+}
+
+/*--------------------------------------------------------------------*/
 void init_walls(void) {
 /*----------------------------------------------------------------------
-Uniform walls (the pmd.c decomposition).
+Initial walls along each axis, in order of precedence:
+  1. walls_<axis> from the input: the vproc[a]-1 interior walls;
+  2. wall_jitter J > 0: uniform walls each displaced by a random amount
+     in [-J,+J) x (uniform width), J < 0.5 (random fixed uneven walls,
+     gate G4); identical on all ranks (drawn on rank 0, broadcast);
+  3. uniform walls (the pmd.c decomposition), width = Lbox/P exactly.
 ----------------------------------------------------------------------*/
   int a,k,P;
+  unsigned long long st;
+  char msg[160];
 
   for (a=0; a<3; a++) {
     P = vproc[a];
@@ -41,6 +55,28 @@ Uniform walls (the pmd.c decomposition).
     for (k=1; k<P; k++) wall[a][k] = Lbox[a]*k/P;
     wall[a][P] = Lbox[a];
     for (k=0; k<P; k++) width[a][k] = Lbox[a]/P;
+
+    if (prm.nwalls_in[a] > 0) {
+      if (prm.nwalls_in[a] != P-1) {
+        snprintf(msg,sizeof msg,"walls_%c needs %d interior walls (vproc-1), got %d",
+                 "xyz"[a],P-1,prm.nwalls_in[a]);
+        die(msg);
+      }
+      for (k=1; k<P; k++) wall[a][k] = prm.walls_in[a][k-1];
+      for (k=0; k<P; k++)
+        if (!(wall[a][k] < wall[a][k+1])) die("walls must be increasing inside (0, box)");
+      widths_from_walls(a);
+    }
+    else if (prm.wall_jitter > 0.0 && P > 1) {
+      if (prm.wall_jitter >= 0.5) die("wall_jitter must be < 0.5");
+      if (sid == 0) {
+        st = (unsigned long long)prm.wall_seed*0xD1B54A32D192ED03ULL + (unsigned long long)a;
+        for (k=1; k<P; k++)
+          wall[a][k] = Lbox[a]*k/P + prm.wall_jitter*(Lbox[a]/P)*(2.0*urand(&st)-1.0);
+      }
+      MPI_Bcast(wall[a],P+1,MPI_DOUBLE,0,MPI_COMM_WORLD);
+      widths_from_walls(a);
+    }
     validate_walls(a);
   }
 }

@@ -255,21 +255,6 @@ static void init_conf_pmd(void) {
 }
 
 /*----------------------------------------------------------------------
-Counter-based RNG (splitmix64) so that every atom's initial velocity is a
-function of its GLOBAL lattice index only -- the initial state is then
-identical for any number of ranks and any wall positions (gate G4).
-----------------------------------------------------------------------*/
-static unsigned long long splitmix64(unsigned long long *state) {
-  unsigned long long z = (*state += 0x9E3779B97F4A7C15ULL);
-  z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
-  z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
-  return z ^ (z >> 31);
-}
-static double urand(unsigned long long *state) {
-  return (double)(splitmix64(state) >> 11) * (1.0/9007199254740992.0);
-}
-
-/*----------------------------------------------------------------------
 INIT_GLOBAL: FCC lattice of ucells unit cells along y,z and a centered
 slab of nslab = round(slab_frac*ucells[0]) unit cells along x; vacuum
 elsewhere.  Each rank keeps the sites inside its own walls.

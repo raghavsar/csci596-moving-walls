@@ -103,8 +103,15 @@ so this costs nothing; a rotating origin is a possible extension.
 
 **Tensor product.** The cut along axis *a* balances the load *projected* onto *a*: every slab of ranks
 sharing `vid[a]` gets an equal share. Individual boxes are balanced only if the load is separable
-(true for the slab: density varies along *x* only). This is the same idea as the "shift" style of the
-LAMMPS `balance` command.
+(true for the slab: density varies along *x* only).
+
+**Relation to LAMMPS.** The `shift` style of the LAMMPS `balance` command is also a "grid" method that
+keeps a logical 3-D processor grid and moves the cutting planes one dimension at a time, keeping
+adjacent planes at least a minimum distance apart; its `time` weight style likewise gives every particle
+on a processor the same weight derived from that processor's compute time
+([LAMMPS `balance` documentation](https://docs.lammps.org/balance.html)). LAMMPS locates the planes by
+an iterative recursive multisectioning (up to `Niter` iterations, stopping at `stopthresh`); here each
+plane is placed in one shot from a fine all-reduced histogram.
 
 **Initial balance.** With `lb_initial 1` (default) the walls are count-balanced once before step 1
 (no timings exist yet). The time spent is included in `t_rebal_total` but, like the rest of the

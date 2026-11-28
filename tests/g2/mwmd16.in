@@ -1,0 +1,11 @@
+# G2 equivalence: the 16-rank pmd_irecv run (vproc {2,2,4}, InitUcell 3 3 3
+# per rank) expressed as a global box.  ucells = vproc * InitUcell.
+vproc      2 2 4
+ucells     6 6 12
+density    0.8
+init_temp  1.0
+dt         0.005
+steps      1000
+step_avg   10
+init_mode  pmd      # per-rank lattice + seed 13597+sid, as in pmd.c
+lb_mode    off

@@ -1,0 +1,15 @@
+# Expanding hot slab, local-scale (Batch 3 first result).
+# 64 x 12 x 12 unit cells; slab = 16 cells along x (f = 1/4): 9216 atoms.
+vproc      8 1 1
+ucells     64 12 12
+density    0.8
+init_temp  3.0
+dt         0.005
+steps      10000
+step_avg   100
+slab_frac  0.25
+init_mode  global
+seed       2026
+lb_mode    off
+lb_every   50
+lb_axes    x

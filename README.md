@@ -2,11 +2,18 @@
 
 **Question: when does moving the domain walls pay off?**
 
-> **Status (Nov 29, 2026, v0.3):** the walls move, and all five validation gates pass
-> ([docs/VALIDATION.md](docs/VALIDATION.md)). The first result below comes from a laptop (8 MPI ranks);
-> the experiments on USC's CARC cluster come next.
+![Atoms colored by owner rank: fixed walls (left) vs. moving walls (right)](media/hero.gif)
 
-## Project in one minute
+*A hot, dense slab of atoms expands into empty space on 8 MPI ranks. Neighboring ranks alternate blue and
+orange; black lines are the walls between them. Left: the walls are fixed, so a few ranks hold most of the
+atoms. Right: the walls move every 50 steps so that every rank holds the same number. The bar shows the
+busiest rank's atom count divided by the average (1 = perfectly balanced).*
+
+> **Status (Nov 29, 2026, v0.4):** walls move on one or all three axes, balancing either atom count or
+> measured time, and all validation gates pass. Results so far come from a laptop (8 ranks). The
+> experiments on USC's CARC cluster come next ([slurm/](slurm/)).
+
+## 1. Project in one minute
 
 **The problem.** The parallel MD code from class cuts the box into equal slices, one per processor.
 Start with a hot, dense block of atoms in the middle quarter of an empty box: with 8 slices, only the
@@ -14,7 +21,7 @@ middle 2 contain atoms. Those 2 do all the work while the other 6 wait.
 
 **The fix.** Let the walls between slices move. Every 50 steps the processors count where the atoms are,
 slide the walls so that each slice holds an equal share, and hand over the atoms that changed owner. As
-the block spreads, the walls follow it:
+the block spreads, the walls follow it (middle and right panels):
 
 ![Wall positions over time on top of the atom density](media/walls_p8.png)
 
@@ -22,8 +29,41 @@ the block spreads, the walls follow it:
 between the 8 slices. Left: fixed walls. Middle: walls balance the atom count. Right: walls balance the
 measured force-computation time.*
 
-**First result** (8 ranks, 9,216 atoms, 10,000 steps, 3 trials each;
-[`results/v0.3/slab_p8/summary.csv`](results/v0.3/slab_p8/summary.csv)):
+**First result:** with moving walls the run finishes **1.8 to 1.9 times faster**, and moving them costs
+about 0.2 % of the run time (details in [Results](#3-results)).
+
+## 2. Abstract
+
+**Problem.** Parallel molecular dynamics (MD) divides space among processors. The simplest and most
+common choice, also used by the course code `pmd.c`, gives every processor an equal box. Many interesting
+simulations are not uniform: material expands into vacuum, droplets condense, cracks open. Every time
+step ends with all processors waiting for the busiest one, so a few crowded boxes slow down the whole
+run. A simple remedy is to keep the boxes' layout but let their walls move ("movable but rigid partition
+boundaries"). What is not obvious is *when* this pays off: which load to balance (atom count or measured
+time), how often to move the walls, and what it costs when nothing is imbalanced.
+
+**Finding (laptop, preliminary).** For a hot slab filling a quarter of the box on 8 ranks, moving walls
+cut the run time from 18.6 s to 10.5 s (atom count) or 9.6 s (measured time), with 201 wall moves costing
+0.02 s in total. Moving the walls every 10 to 250 steps works equally well within the noise; every 1000
+steps is too slow to follow the expanding slab.
+
+**So what.** A change of about 300 lines to the course code's decomposition (`src/geom.c`,
+`src/balance.c`) recovers most of the lost speed, without changing its neighbor-to-neighbor
+communication. The CARC experiments test whether this holds on identical cores, at larger scale and for
+every slab width.
+
+## 3. Results
+
+### Hypotheses at a glance
+
+| | Hypothesis | Status |
+|---|---|---|
+| **H1** | Without load balancing, efficiency is capped by the imbalance (*f* = 1/4 on 8 strips: only 2 ranks have work at the start). | Laptop: atom imbalance starts at 3.90 and averages 2.09; balancing gives 1.8–1.9× speedup. Efficiency vs. a serial run on CARC (E4, E5). |
+| **H2** | Measured time beats atom count, because dense atoms cost more. | Laptop: force-time imbalance 1.21 (count) vs. 1.07 (time); 1.78× vs. 1.93×. Confounded by mixed cores; CARC E2. |
+| **H3** | The interval K has a sweet spot. | Laptop: flat from K = 10 to 250, worse at 1000; the "too often" side is not visible at 9,216 atoms. CARC E3. |
+| **H4** | At uniform density (*f* = 1), balancing costs very little. | CARC E4. |
+
+### Imbalance over time (8 ranks, slab fraction *f* = 1/4)
 
 ![Load imbalance over time](media/imbalance_p8.png)
 
@@ -35,84 +75,167 @@ measured force-computation time.*
 | Speedup over fixed walls | 1 | 1.78× | 1.93× |
 | Time spent moving walls (s, all 201 moves) | 0 | 0.021 | 0.022 |
 
-Moving the walls costs about 0.2 % of the run and makes it 1.8 to 1.9 times faster. **Caveat:** this
-laptop has 4 fast and 6 slower cores, and the 8 ranks are not pinned to cores. Balancing on measured time
-also compensates for a rank that lands on a slower core, so the gap between "count" and "time" here mixes
-two effects. The CARC runs, on identical cores, will separate them.
+Source: [`results/v0.3/slab_p8/summary.csv`](results/v0.3/slab_p8/summary.csv). Balancing on atom count
+makes the counts equal but leaves the force time uneven (1.21): atoms inside the dense slab have more
+neighbors and cost more. Balancing on measured time evens out the time instead (1.07). **Caveat:** this
+laptop has 4 fast and 6 slower cores and the ranks are not pinned, so the time metric also corrects for a
+rank that lands on a slow core. The CARC runs, on identical cores, will separate the two effects (H2).
 
-## The problem in one paragraph
+### How often should the walls move? (H3)
 
-The parallel molecular-dynamics code from CSCI 596 (`pmd.c`) splits the periodic simulation box into
-equal sub-boxes, one per MPI rank. That is ideal when atoms are spread evenly, but real simulations are
-not even: material expands into vacuum, droplets condense, cracks open. Because every rank must finish
-its force computation before the next time step can begin, the rank holding the most atoms sets the pace
-and every other rank waits. This project replaces the fixed, equal partition with **rigid but movable
-partition planes ("walls")** that slide every *K* steps so that each rank carries an equal share of the
-work, and measures when that is worth its cost.
+![Run time vs. rebalancing interval](media/interval_p8.png)
 
-## Showcase system
+| K (steps) | off | 10 | 25 | 50 | 100 | 250 | 1000 |
+|---|---|---|---|---|---|---|---|
+| Run time (s), mean ± std of 3 | 18.97 ± 0.53 | 10.42 ± 0.25 | 10.51 ± 0.81 | 10.18 ± 0.18 | 10.91 ± 1.22 | 10.80 ± 1.10 | 11.99 ± 0.70 |
+| Busiest rank's atoms ÷ average, run average | 2.09 | 1.00 | 1.00 | 1.00 | 1.00 | 1.08 | 1.37 |
+| Time spent moving walls (s) | 0 | 0.055 | 0.036 | 0.018 | 0.016 | 0.011 | 0.010 |
 
-A hot, dense Lennard-Jones slab expanding into vacuum (a toy model of laser ablation) in a periodic box.
-The slab starts centered and fills a fraction *f* of the box along *x*. The load starts concentrated on a
-few ranks and spreads out as the slab expands.
+Source: [`results/v0.4/interval_p8/summary.csv`](results/v0.4/interval_p8/summary.csv) (atom-count
+balancing, 8 ranks). Moving the walls is so cheap here (even 1001 moves take 0.055 s) that the "too
+often" side of the sweet spot does not show up at this size; the "too rarely" side does at K = 1000.
 
-## Hypotheses
+### Damping
 
-| | Hypothesis |
-|---|---|
-| **H1** | Without load balancing, parallel efficiency is capped by the imbalance (e.g. *f* = 1/4 with 8 strips along *x*: only 2 ranks have work, so efficiency ≤ ~25 %). |
-| **H2** | Balancing by atom count is not enough: atoms in dense regions have more neighbors and cost more, so balancing on *measured force time* should beat balancing on atom count. |
-| **H3** | The rebalancing interval *K* has a sweet spot: too often wastes time on collectives and migration, too rarely lets the imbalance drift back. |
-| **H4** | When the density is already uniform (*f* = 1), load balancing should cost very little; we measure exactly how little. |
+Damping moves each wall only part of the way to its new target (`lb_alpha` < 1), to smooth out jumps.
 
-## Planned method
+| | Force time, no damping | Force time, α = 0.5 | Atom count, α = 0.5 |
+|---|---|---|---|
+| Run time (s), mean ± std of 3 | 10.11 ± 1.23 | 9.98 ± 0.82 | 10.53 ± 0.49 |
+| Busiest rank's force time ÷ average, run average | 1.06 | 1.09 | 1.19 |
 
-1. **Global geometry.** A global box and run-time rank grid (`vproc`) replace the per-processor unit-cell
-   count of `pmd.c`.
-2. **Tensor-product walls.** Each axis *a* has a sorted wall array `wall[a][0..P_a]` that every rank holds;
-   rank `vid` owns `[wall[a][vid[a]], wall[a][vid[a]+1])` on every axis. The six face neighbors never
-   change; only the widths do, so `pmd.c`'s communication pattern survives intact.
-3. **Shift vectors with unequal widths.** Sending to the high-side neighbor subtracts *my* width; sending
-   to the low-side neighbor adds *that neighbor's* width (including the periodic wrap).
-4. **Rebalancer (every *K* steps).** Histogram the per-atom cost on a fine 1-D grid along each axis
-   (one `MPI_Allreduce`), place new walls at the equal-share points of the cumulative load (minimum width
-   ≥ the cutoff, optional damping), shift local coordinates and migrate atoms until every atom is inside
-   its owner's walls.
-5. **Load metrics.** (i) atom count; (ii) measured `compute_accel` time per rank, converted to a cost per atom.
+Source: [`results/v0.4/damping_p8/summary.csv`](results/v0.4/damping_p8/summary.csv). No measurable
+difference on the laptop, so damping stays off by default (`lb_alpha 1`).
 
-## Planned figures
+<details>
+<summary>Hardware and timing protocol</summary>
 
-- Hero animation: atoms colored by owner rank, walls sliding with the expanding front, λ(t) alongside.
-- Imbalance λ = max/avg force time vs. time: LB off vs. count-based vs. time-based.
-- Time to solution vs. rebalancing interval *K* (H3).
-- Overhead at uniform density, *f* = 1 (H4).
-- Strong scaling, *P* = 4 … 64, LB off vs. best LB setting.
-- *x*-only walls vs. walls on all three axes.
+* **Laptop runs (v0.3, v0.4):** Apple M5 (4 performance + 6 efficiency cores, 16 GB), macOS, Apple clang
+  17.0.0 `-O2`, Open MPI 5.0.11 (conda-forge), `mpirun --oversubscribe -n 8`, ranks not pinned.
+* **Timed quantity:** `cpu` = wall-clock time of the MD loop (all steps after setup) on rank 0, from the
+  CSV footer; the setup, including the initial balance, is excluded but reported as `total_s`.
+* **Trials:** 3 per case, cases interleaved within each trial so that slow drift of the machine affects
+  every case alike; tables give mean ± sample standard deviation.
+* **Record:** every run directory holds the exact input, command line, git commit and host description
+  (`input.in`, `cmd.txt`, `git.txt`, `host.txt`) next to its CSV output.
+* **CARC runs (planned):** one CPU model pinned with `--constraint`, recorded with `lscpu`.
 
-## Repository layout
+</details>
 
-```
-baseline/   Assignment-4 pmd_irecv.c, pmd.h, pmd.in -- unchanged (reference for gate G2)
-src/        mwmd.c (MD core, derived from pmd.c), geom.c (walls), io.c (input/CSV)
-inputs/     input decks
-tests/      validation gates (make test), stored reference outputs
-slurm/      CARC Discovery job scripts
-scripts/    analysis and plotting
-results/    versioned raw data: results/<tag>/ (CSV + exact input + job script + git hash)
-docs/       DESIGN.md, ITERATIONS.md, PRESENTATION.md
-media/      figures and animations
-```
+## 4. Method
 
-## Build
+![How the walls move](media/method.png)
+
+* **Global box, run-time rank grid.** The box is set in global unit cells; `vproc` is read from the
+  input, so one executable runs on any rank grid.
+* **Tensor-product walls.** Each axis has a sorted list of wall positions shared by all ranks; rank
+  (i, j, k) owns the box between walls i and i+1 on *x*, j and j+1 on *y*, k and k+1 on *z*. Neighbors never
+  change, only widths do, so `pmd.c`'s halo exchange and atom migration are reused unchanged.
+* **Shift vectors with unequal widths.** An atom sent to the high-side neighbor has its coordinate shifted
+  by *my* width; one sent to the low-side neighbor by *that neighbor's* width (also across the periodic
+  boundary).
+* **Rebalancing every K steps.** Histogram of the per-atom cost along each balanced axis (one
+  `MPI_Allreduce`), new walls at the equal-share points of the cumulative cost, minimum width = cutoff
+  (2.5σ, tested against 2 × cutoff), optional damping, then shift and migrate until every atom is inside
+  its owner's walls.
+* **Load metrics.** Atom count, or each rank's measured force-computation time divided by its atom count.
+
+All design decisions and every deviation from `pmd_irecv.c` are in [docs/DESIGN.md](docs/DESIGN.md).
+
+## 5. Validation
+
+Every batch is merged only when all five gates pass ([docs/VALIDATION.md](docs/VALIDATION.md),
+[docs/ITERATIONS.md](docs/ITERATIONS.md)); `make test` runs them all.
+
+| Gate | Checks | Latest result |
+|---|---|---|
+| G1 | builds with `-Wall -Wextra -Werror` | 0 warnings |
+| G2 | same energies as the unchanged course code at 8 and 16 ranks | 100/100 printed lines identical |
+| G3 | no atom lost or misplaced; energy drift with moving walls ≤ 2 × fixed | count and ownership checked every step; drift equal |
+| G4 | uneven, random and moving walls give the same trajectory as uniform walls | agree to ≤ 1.5e-14 relative |
+| G5 | moving walls never slower than fixed walls plus the time spent moving them | 0.49 s vs. limit 0.86 s (x walls) |
+
+Numbers from [`results/v0.4/gates/gates.txt`](results/v0.4/gates/gates.txt) (recomputed from the gate CSVs stored next to it).
+
+![Energy conservation with and without moving walls](media/energy.png)
+
+*Total energy per atom relative to its first record, 10,000 steps, 1,728 atoms
+([`results/v0.4/validation/`](results/v0.4/validation/)). The three lines are indistinguishable. The rise
+during the first 3 time units is the hot, dense start colliding violently with the same time step (it
+happens with fixed walls too); after that the energy stays flat.*
+
+## 6. Reproduce
 
 ```bash
-make            # build/mwmd
-make test       # validation gates
-mpirun -n 16 build/mwmd tests/g2/mwmd16.in
+# build and validate (needs an MPI compiler wrapper `mpicc` and `mpirun`)
+make                      # build/mwmd
+make test                 # gates G1-G5, ~1-2 minutes on 8 cores
+
+# one run: 8 ranks, slab of 1/4 of the box, walls balancing atom count every 50 steps
+mpirun -n 8 build/mwmd inputs/slab_local.in lb_mode=count lb_every=50 csv=out.csv
+
+# the results in this README (each script records input, command, git hash and host)
+bash results/v0.3/slab_p8/run.sh                     # off / count / time, 3 trials
+bash scripts/sweep_local.sh interval results/v0.4/interval_p8 count
+bash scripts/sweep_local.sh damping  results/v0.4/damping_p8
+bash results/v0.4/validation/run.sh                  # energy plot
+bash results/v0.4/hero/run.sh                        # animation data (XYZ dumps)
+
+# figures (read only from results/)
+python3 scripts/summarize.py results/v0.3/slab_p8
+python3 scripts/plot_imbalance.py results/v0.3/slab_p8/{off,count,time}_t1/out.csv -o media/imbalance_p8.png
+python3 scripts/plot_walls.py results/v0.3/slab_p8/{off,count,time}_t1 -o media/walls_p8.png
+python3 scripts/plot_interval.py results/v0.4/interval_p8 -o media/interval_p8.png
+python3 scripts/make_hero.py results/v0.4/hero/off results/v0.4/hero/count -o media/hero.gif
 ```
 
-## Credits
+Every input key can be overridden on the command line as `key=value`; see `src/io.c` for the list. CARC
+job scripts and the submission order are in [slurm/README.md](slurm/README.md).
 
-Solo project by **Raghav Sarmukaddam** (MS CS, USC). The MD core is derived from `pmd.c` by
-**Prof. Aiichiro Nakano** (CSCI 596, USC) via the author's Assignment-4 asynchronous-message version.
-Developed with AI assistance (Claude); all results are generated by the code and data in this repository.
+## 7. Limitations and future work
+
+* **Laptop only so far.** Mixed fast and slow cores blur the comparison of the two metrics; CARC runs
+  will use one CPU model.
+* **Tensor-product walls balance projections.** A cut along *x* balances the load summed over *y* and
+  *z*; a load that is not separable (for example a sphere) cannot be balanced box by box. Recursive
+  bisection or space-filling curves would be the next step.
+* **Minimum width.** Every box must be at least the cutoff wide, so x-only walls cannot pack more than
+  (slab width ÷ cutoff) ranks into a thin slab; walls on all three axes (experiment E6) avoid this.
+* **The first and last walls are pinned** at 0 and L. A rotating origin would let them move too.
+* **Time metric noise.** Timing a rank with few atoms is noisy, which makes those walls jitter (right
+  panel of the wall figure).
+
+## 8. Repository layout
+
+```
+baseline/   Assignment-4 pmd_irecv.c, pmd.h, pmd.in, unchanged (reference for gate G2)
+src/        mwmd.c (MD core, derived from pmd.c), geom.c (walls, shift vectors, migration),
+            balance.c (rebalancer), io.c (input, CSV, XYZ dumps)
+inputs/     input decks (laptop and CARC scale)
+tests/      validation gates (make test), stored reference outputs
+slurm/      CARC Discovery job scripts (pilot, E1-E6)
+scripts/    run wrappers, sweeps, analysis and plotting
+results/    raw data per version: results/<tag>/ (CSV + exact input + command + git hash + host)
+docs/       DESIGN.md, VALIDATION.md, ITERATIONS.md, PRESENTATION.md
+media/      figures and animation
+```
+
+## 9. Credits and references
+
+**Who did what.** Solo project by **Raghav Sarmukaddam** (MS CS, USC), CSCI 596, Fall 2026.
+
+**Acknowledgments.** The MD core is derived from `pmd.c` by **Prof. Aiichiro Nakano** (CSCI 596, USC), via
+the author's Assignment-4 asynchronous-message version (`baseline/`). Developed with AI assistance
+(Claude); every number in this README comes from a CSV file under `results/`.
+
+**References**
+
+1. S. Plimpton, "Fast Parallel Algorithms for Short-Range Molecular Dynamics," *J. Comput. Phys.* **117**,
+   1–19 (1995). [doi:10.1006/jcph.1995.1039](https://doi.org/10.1006/jcph.1995.1039)
+2. A. Nakano and T. Campbell, "An adaptive curvilinear-coordinate approach to dynamic load balancing of
+   parallel multiresolution molecular dynamics," *Parallel Computing* **23**, 1461–1478 (1997).
+   [PDF](https://www.cacs.usc.edu/files/2020/12/Nakano-LB-ParCo97.pdf)
+3. LAMMPS documentation, `balance` command (the `shift` style is the closest relative of these walls).
+   <https://docs.lammps.org/balance.html>
+4. A. Nakano, CSCI 596: Scientific Computing and Visualization, lecture notes and `pmd.c`, University of
+   Southern California, Fall 2026.

@@ -140,3 +140,19 @@ set-up, not in the MD-loop time `cpu`; the CSV footer also reports the whole-pro
 * **x-density profile** (`profile_csv`): atoms per bin along *x*; for the wall kymograph.
 * **XYZ dumps** (`dump_every`, `dump_prefix`): extended XYZ in global coordinates with the owner rank
   as a per-atom property and the walls in the comment line (OVITO/ASE readable).
+
+## 9. Walls on all three axes (Batch 4)
+
+`lb_axes xyz` balances every axis with more than one rank, one after the other, in the same call: each
+axis gets its own cost histogram and one `MPI_Allreduce`, then its walls move, local coordinates shift,
+and atoms migrate before the next axis is processed. Because the walls are a tensor product, the cut on
+axis *a* balances the load projected onto *a*; a single box is balanced only when the load is separable.
+For the slab (density varies along *x* only) the *y* and *z* walls stay close to uniform and the *x* walls
+do the work, so 3-axis walls matter when *x* alone runs out of room: with many strips along *x*, the
+minimum width stops the walls from packing into the slab (16 strips in a 41σ box: imbalance 2.00 → 1.66
+at most, `tests/_work` stress case in gate G3); a 4×4×4 grid needs only 4 cuts along *x* (experiment E6).
+
+Gate coverage added in this batch: the debug build (count and ownership after every step) with the
+minimum-width clamp active, 3-axis walls with the time metric, and 3-axis walls with damping (G3); moving
+walls reproduce the fixed-wall trajectory to 1e-8 for x-only count, 3-axis time and 3-axis damped count
+balancing (G4); and the speed gate on a 4×2×1 grid with 3-axis walls (G5).

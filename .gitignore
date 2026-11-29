@@ -4,3 +4,6 @@ build/
 __pycache__/
 .DS_Store
 tests/_work/
+
+# XYZ dumps are large; regenerate with the run.sh next to them
+results/**/dump_*.xyz

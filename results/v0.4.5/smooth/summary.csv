@@ -1,0 +1,5 @@
+case,trials,cpu_mean_s,cpu_std_s,comt_mean_s,rebal_mean_s,n_rebal,lambda_atoms_first,lambda_atoms_avg,lambda_force_avg,speedup_vs_off
+p4_time,3,12.2249,0.424388,0.214667,0.00959833,201,1.09201,1.10612,1.01992,nan
+p4_timesmooth,3,43.2442,53.2137,0.518359,0.0705223,201,1.10634,1.1394,1.07446,nan
+p8_time,3,327.46,550.122,1.0802,0.0216673,201,1.21528,1.23822,1.06959,nan
+p8_timesmooth,3,10.7915,1.67528,1.05619,0.0248573,201,1.26302,1.22076,1.07086,nan

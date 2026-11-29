@@ -1,0 +1,5 @@
+case,trials,jitter_mean,jitter_std
+p4_time,3,0.873756,0.280753
+p4_timesmooth,3,0.74467,0.854907
+p8_time,3,1.83853,0.770063
+p8_timesmooth,3,0.492249,0.134771

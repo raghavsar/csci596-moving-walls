@@ -87,7 +87,12 @@ int main(int argc, char **argv) {
   migrate_until_clean(); /* INIT_GLOBAL: fixes round-off at the walls */
   check_ownership("init");
   /* Optional initial balance by atom count (no timings exist yet) */
-  if (prm.lb_mode != LB_OFF && prm.lb_initial) rebalance(LB_COUNT);
+  if (prm.lb_mode != LB_OFF && prm.lb_initial) {
+    double alpha = prm.lb_alpha;  /* the initial balance is never damped: */
+    prm.lb_alpha = 1.0;           /* damping smooths later moves, not the start */
+    rebalance(LB_COUNT);
+    prm.lb_alpha = alpha;
+  }
   atom_copy();
   compute_accel(); /* Computes initial accelerations */
   output_open();

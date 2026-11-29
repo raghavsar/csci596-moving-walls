@@ -189,7 +189,7 @@ rank's cost estimate over rebalance windows (exponential, weight β on the previ
 
 **Result** (branch `batch-4-5-smooth-time`, `results/v0.4.5/smooth/`, β = 0.7, K = 50, 3 trials): at 8 ranks
 jitter fell from 1.84 ± 0.77 to 0.49 ± 0.13, at 4 ranks 0.87 ± 0.28 vs. 0.74 ± 0.85 (inconclusive). Run
-time showed no gain (8 ranks, valid trials: about 9.5–10.2 s with and without). Two trials stalled on
+time showed no gain (8 ranks: 10.21 and 9.49 s without, 10.26, 9.45 and 12.67 s with smoothing). Two trials stalled on
 the machine (962 s and 105 s instead of about 10–13 s; one of them is the unchanged code path), so the
 timing means in that summary are not usable.
 

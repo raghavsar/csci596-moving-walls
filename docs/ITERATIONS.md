@@ -146,3 +146,16 @@ README's reproduce commands ran.
   time 11.63 ± 0.12 s; force-time imbalance 1.65 / 1.11 / 1.02.
 
 **Decision:** merged, tagged v0.4.1.
+
+## v0.4.2: improvement cycle, overhead at uniform density (Nov 29, 2026)
+
+**What changed:** no source change. Uniform-density runs (H4) and README section; presentation notes
+point at the hero animation.
+
+**Gates:** source identical to v0.4 (G1–G5 PASS, fresh clone).
+
+**Key numbers** (`results/v0.4.2/uniform_p8/summary.csv`; f = 1, 36,864 atoms, 8 ranks, 5000 steps,
+3 trials): off 31.12 ± 2.22 s, count 30.34 ± 1.56 s, time 30.73 ± 1.99 s; 101 rebalances cost
+0.013 s (count) and 0.015 s (time) in total.
+
+**Decision:** merged, tagged v0.4.2.

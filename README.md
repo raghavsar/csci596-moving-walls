@@ -9,7 +9,7 @@ orange; black lines are the walls between them. Left: the walls are fixed, so a 
 atoms. Right: the walls move every 50 steps so that every rank holds the same number. The bar shows the
 busiest rank's atom count divided by the average (1 = perfectly balanced).*
 
-> **Status (Nov 29, 2026, v0.4.1):** walls move on one or all three axes, balancing either atom count or
+> **Status (Nov 29, 2026, v0.4.2):** walls move on one or all three axes, balancing either atom count or
 > measured time, and all validation gates pass. Results so far come from a laptop (8 ranks). The
 > experiments on USC's CARC cluster come next ([slurm/](slurm/)).
 
@@ -61,7 +61,7 @@ every slab width.
 | **H1** | Without load balancing, efficiency is capped by the imbalance (*f* = 1/4 on 8 strips: only 2 ranks have work at the start, so ≤ 25 % then). | Laptop: 29 % efficiency at 8 ranks with fixed walls, 52 % with moving walls. CARC E4, E5 for larger P. |
 | **H2** | Measured time beats atom count, because dense atoms cost more. | Laptop, 4 ranks: force-time imbalance 1.11 (count) vs. 1.02 (time); 12.28 s vs. 11.63 s. CARC E2 for identical cores. |
 | **H3** | The interval K has a sweet spot. | Laptop: flat from K = 10 to 250, worse at 1000; the "too often" side is not visible at 9,216 atoms. CARC E3. |
-| **H4** | At uniform density (*f* = 1), balancing costs very little. | CARC E4. |
+| **H4** | At uniform density (*f* = 1), balancing costs very little. | Laptop: 101 wall moves take 0.013–0.015 s of a 30 s run (0.05 %); run times equal within noise. CARC E4. |
 
 ### Imbalance over time (8 ranks, slab fraction *f* = 1/4)
 
@@ -112,6 +112,18 @@ Source: [`results/v0.4.1/scaling_local/scaling.csv`](results/v0.4.1/scaling_loca
 buys nothing (18.61 s → 18.45 s): the 4 new ranks start with no atoms. With 2 ranks the single wall
 already cuts the centered slab in half, so both versions are balanced. Part of the drop at 8 ranks with
 moving walls comes from the laptop: it has only 4 fast cores.
+
+### What does it cost when nothing is imbalanced? (H4)
+
+Uniform density (the "slab" fills the whole box, 36,864 atoms), 8 ranks, 5000 steps:
+
+| | Walls fixed | Walls balance atom count | Walls balance force time |
+|---|---|---|---|
+| Run time (s), mean ± std of 3 | 31.12 ± 2.22 | 30.34 ± 1.56 | 30.73 ± 1.99 |
+| Time spent moving walls (s, all 101 moves) | 0 | 0.013 | 0.015 |
+
+Source: [`results/v0.4.2/uniform_p8/summary.csv`](results/v0.4.2/uniform_p8/summary.csv). The walls cost
+about 0.05 % of the run, far below the laptop's run-to-run noise (about 7 %).
 
 ### How often should the walls move? (H3)
 

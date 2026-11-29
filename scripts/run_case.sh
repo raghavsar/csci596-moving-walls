@@ -15,7 +15,7 @@ mkdir -p "$OUT"
 cp "$IN" "$OUT/input.in"
 ARGS=(csv=out.csv profile_csv=profile.csv rank_csv=ranks.csv "$@")
 echo "$MPIRUN -n $NP build/mwmd input.in ${ARGS[*]}" > "$OUT/cmd.txt"
-{ git -C "$ROOT" rev-parse HEAD; echo "uncommitted_files $(git -C "$ROOT" status --porcelain | wc -l | tr -d ' ')"; } > "$OUT/git.txt"
+{ git -C "$ROOT" rev-parse HEAD; echo "uncommitted_files_outside_results $(git -C "$ROOT" status --porcelain -- . ':!results' | wc -l | tr -d ' ')"; } > "$OUT/git.txt"
 {
   echo "date $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   uname -a

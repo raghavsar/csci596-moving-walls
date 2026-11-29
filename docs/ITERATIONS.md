@@ -128,3 +128,21 @@ cores, so count vs. time is not yet a clean test of H2 (CARC, Batch 5).
 **Fix attempts:** 1 (initial damping), gates re-run and passed.
 
 **Decision:** merged, tagged v0.4.
+
+## v0.4.1: improvement cycle, scaling and metric evidence (Nov 29, 2026)
+
+**What changed:** no source change. Local strong scaling (P = 1, 2, 4, 8; `scripts/plot_scaling.py`),
+a 4-rank comparison of the two metrics (4 = number of performance cores), README results sections for H1
+and H2, Slurm fixes, fresh-clone test.
+
+**Gates:** source identical to v0.4; a fresh clone of v0.4 built and passed G1–G5 (`make test`), and the
+README's reproduce commands ran.
+
+**Key numbers**
+- Scaling (`results/v0.4.1/scaling_local/scaling.csv`): T(1) = 43.37 ± 0.18 s. Fixed walls: efficiency
+  94 %, 58 %, 29 % at P = 2, 4, 8 (P = 4 → 8 gains nothing: 18.61 → 18.45 s). Atom-count walls: 97 %,
+  88 %, 52 %.
+- Metrics at P = 4 (`results/v0.4.1/modes_p4/summary.csv`): off 18.40 ± 0.61 s, count 12.28 ± 0.27 s,
+  time 11.63 ± 0.12 s; force-time imbalance 1.65 / 1.11 / 1.02.
+
+**Decision:** merged, tagged v0.4.1.

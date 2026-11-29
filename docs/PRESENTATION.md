@@ -1,8 +1,9 @@
 # One-minute presentation (Wed Dec 2, 2026)
 
 **Rules:** the only allowed media is the GitHub repository itself (talking with nothing on screen is
-also fine). **On screen:** the repo's README on GitHub, section "Project in one minute": the wall
-figure while describing the fix, then scroll to the imbalance plot for the result.
+also fine). **On screen:** the repo's README on GitHub. The animation at the top plays during "the
+problem" and "the fix" (left: fixed walls, right: moving walls); scroll to the imbalance plot in
+Results for the last line.
 
 ## Spoken script (~160 words, about one minute)
 

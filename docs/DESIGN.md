@@ -40,7 +40,16 @@ reduce to `pmd.c`'s `±al`.
 
 **Minimum width.** The halo is `RCUT` thick and copies are not forwarded along the same axis,
 so every sub-domain must be at least `RCUT` wide (also needed for `lc >= 1`). Enforced at start-up
-and by the rebalancer (`lb_min_width`, default `RCUT`; see Batch 3 for the tested choice).
+and by the rebalancer (`lb_min_width`, default `RCUT`).
+
+**Tested choice: `RCUT`, not `2·RCUT`.** In the Batch 3 slab run (P = 8, f = 1/4) the count-balanced
+strips inside the slab are 3.40σ wide (narrowest strip over the whole run,
+`results/v0.3/slab_p8/count_t1/out.csv`), i.e. between `RCUT` = 2.5σ and `2·RCUT` = 5σ. A 2000-step run
+of the debug build with these walls checks atom count and ownership after every step and passes, and the
+10⁴-step energy drift with balancing is the same as without (gate G3). A `2·RCUT` floor would not be
+safer, only worse: at the start the 27.4σ-wide slab would span only about 5.5 strip widths, so the
+busiest strip would carry at least 1/5.5 of the atoms, an atom-count imbalance of at least
+8/5.5 ≈ 1.45.
 
 ## 4. Changes inside the MD core (vs. `pmd_irecv.c`)
 
@@ -98,8 +107,11 @@ new partition, so a rebalance costs no extra force evaluation.
    `atom_move` pass moves an atom by at most one rank per axis, so a single pass is not enough. The
    pass count is bounded by `vproc[0]+vproc[1]+vproc[2]+3` (abort beyond, never seen).
 
-`wall[a][0] = 0` and `wall[a][P] = L` stay fixed. For a centered slab the pinned wall sits in vacuum,
-so this costs nothing; a rotating origin is a possible extension.
+`wall[a][0] = 0` and `wall[a][P] = L` stay fixed. For a centered slab the pinned wall starts in vacuum.
+Later the two expanding fronts meet across the periodic boundary (around t ≈ 30 in the Batch 3 run,
+`media/walls_p8.png`); the dense region is then split between the first and the last slice, which the
+equal-share cuts handle like any other region (the atom-count imbalance stays at 1.00). A rotating origin
+is a possible extension.
 
 **Tensor product.** The cut along axis *a* balances the load *projected* onto *a*: every slab of ranks
 sharing `vid[a]` gets an equal share. Individual boxes are balanced only if the load is separable

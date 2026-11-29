@@ -10,7 +10,7 @@ atoms. Right: the walls move every 50 steps so that every rank holds the same nu
 busiest rank's atom count divided by the average (1 = perfectly balanced).*
 
 > **Status (Nov 29, 2026, v0.4.3):** walls move on one or all three axes, balancing either atom count or
-> measured time, and all validation gates pass. Results so far come from a laptop (8 ranks). The
+> measured time, and all validation gates pass. Results so far come from a laptop (1 to 16 ranks). The
 > experiments on USC's CARC cluster come next ([slurm/](slurm/)).
 
 ## 1. Project in one minute
@@ -38,8 +38,8 @@ about 0.2 % of the run time (details in [Results](#3-results)).
 common choice, also used by the course code `pmd.c`, gives every processor an equal box. Many interesting
 simulations are not uniform: material expands into vacuum, droplets condense, cracks open. Every time
 step ends with all processors waiting for the busiest one, so a few crowded boxes slow down the whole
-run. A simple remedy is to keep the boxes' layout but let their walls move ("movable but rigid partition
-boundaries"). What is not obvious is *when* this pays off: which load to balance (atom count or measured
+run. A simple remedy, suggested among the CSCI 596 project ideas, is to keep the boxes' layout but let
+their walls move ("movable but rigid partition boundaries"). What is not obvious is *when* this pays off: which load to balance (atom count or measured
 time), how often to move the walls, and what it costs when nothing is imbalanced.
 
 **Finding (laptop, preliminary).** For a hot slab filling a quarter of the box on 8 ranks, moving walls
@@ -48,7 +48,7 @@ cut the run time from 18.6 s to 10.5 s (atom count) or 9.6 s (measured time), wi
 steps works equally well within the noise; every 1000 steps is too slow to follow the expanding slab.
 
 **So what.** A change of about 300 lines to the course code's decomposition (`src/geom.c`,
-`src/balance.c`) recovers most of the lost speed, without changing its neighbor-to-neighbor
+`src/balance.c`) recovers much of the lost speed, without changing its neighbor-to-neighbor
 communication. The CARC experiments test whether this holds on identical cores, at larger scale and for
 every slab width.
 
@@ -241,7 +241,7 @@ bash scripts/sweep_local.sh damping  results/v0.4/damping_p8
 bash results/v0.4/validation/run.sh                  # energy plot
 bash results/v0.4/hero/run.sh                        # animation data (XYZ dumps)
 
-# figures (read only from results/)
+# figures (read only from results/); `make figures` regenerates all of them
 python3 scripts/summarize.py results/v0.3/slab_p8
 python3 scripts/plot_imbalance.py results/v0.3/slab_p8/{off,count,time}_t1/out.csv -o media/imbalance_p8.png
 python3 scripts/plot_walls.py results/v0.3/slab_p8/{off,count,time}_t1 -o media/walls_p8.png

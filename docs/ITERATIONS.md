@@ -170,3 +170,11 @@ moving walls 1.47 (16 × 1 × 1; minimum-width bound 1.46) vs. 1.02 (4 × 2 × 2
 1.09 for both.
 
 **Decision:** merged, tagged v0.4.3.
+
+## v0.4.4: polish (Nov 29, 2026)
+
+No source change. `make figures` regenerates every figure from `results/` (re-rendered
+`media/interval_p8.png` without the "best K" label, which over-stated a difference inside the noise);
+README wording fixes.
+
+**Decision:** merged, tagged v0.4.4.

@@ -12,6 +12,10 @@
       The floor maxdev/duration is the smallest slope that the run can
       tell apart from the energy fluctuations: below it, both slopes are
       noise, and comparing two noise values with a factor is meaningless.
+  gatecheck.py speed --off A.csv ... --on B.csv ... [--tol 0.05]
+      passes if median(T_on) <= median(T_off) + median(T_rebal_on)
+      + tol * median(T_off), where T is the MD-loop wall time and T_rebal
+      the total rebalance time (both from the CSV footer).
 """
 import argparse
 import csv
@@ -33,6 +37,24 @@ def col(rows, name):
     return [float(r[name]) for r in rows]
 
 
+def footer(path):
+    vals = {}
+    with open(path) as fh:
+        for ln in fh:
+            if ln.startswith("# cpu "):
+                parts = ln[1:].split()
+                vals = {parts[i]: float(parts[i + 1]) for i in range(0, len(parts) - 1, 2)}
+    if not vals:
+        sys.exit(f"{path}: no timing footer (run did not finish?)")
+    return vals
+
+
+def median(xs):
+    xs = sorted(xs)
+    m = len(xs) // 2
+    return xs[m] if len(xs) % 2 else 0.5 * (xs[m - 1] + xs[m])
+
+
 def drift(rows):
     t = col(rows, "time")
     e = col(rows, "te")
@@ -48,8 +70,11 @@ def drift(rows):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["compare", "drift", "drift-compare"])
-    ap.add_argument("files", nargs="+")
+    ap.add_argument("cmd", choices=["compare", "drift", "drift-compare", "speed"])
+    ap.add_argument("files", nargs="*")
+    ap.add_argument("--off", nargs="+", default=[])
+    ap.add_argument("--on", nargs="+", default=[])
+    ap.add_argument("--tol", type=float, default=0.05)
     ap.add_argument("--rtol", type=float, default=1e-8)
     ap.add_argument("--factor", type=float, default=2.0)
     a = ap.parse_args()
@@ -65,6 +90,18 @@ def main():
                 worst = max(worst, abs(x - y) / max(abs(x), abs(y), 1e-300))
         ok = worst <= a.rtol
         print(f"{'PASS' if ok else 'FAIL'} max_rel_diff={worst:.3e} rtol={a.rtol:.0e} rows={len(ra)}")
+        return 0 if ok else 1
+
+    if a.cmd == "speed":
+        off = [footer(f) for f in a.off]
+        on = [footer(f) for f in a.on]
+        t_off = median([f["cpu"] for f in off])
+        t_on = median([f["cpu"] for f in on])
+        t_rb = median([f["t_rebal_total"] for f in on])
+        limit = t_off + t_rb + a.tol * t_off
+        ok = t_on <= limit
+        print(f"{'PASS' if ok else 'FAIL'} T_on={t_on:.3f}s T_off={t_off:.3f}s "
+              f"T_rebal={t_rb:.3f}s limit={limit:.3f}s (median of {len(on)}/{len(off)}, tol {a.tol:g})")
         return 0 if ok else 1
 
     if a.cmd == "drift":

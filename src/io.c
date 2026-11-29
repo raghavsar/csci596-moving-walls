@@ -12,7 +12,7 @@ new input files:
 #include "mwmd.h"
 
 #define MAXTOK 8192
-static FILE *fcsv = NULL, *frank = NULL;
+static FILE *fcsv = NULL, *frank = NULL, *fprof = NULL;
 
 /*--------------------------------------------------------------------*/
 static void set_defaults(void) {
@@ -38,6 +38,7 @@ static void set_defaults(void) {
   prm.lb_alpha = 1.0;
   prm.lb_min_width = RCUT;
   prm.dump_every = 0;
+  prm.profile_bins = 200;
 }
 
 /*--------------------------------------------------------------------*/
@@ -125,6 +126,10 @@ Returns 1 if the key is known.
     need(key,nv,1); snprintf(prm.dump_prefix,MAXPATH,"%s",v[0]);
   }
   else if (!strcmp(key,"dump_every")) { need(key,nv,1); prm.dump_every = atoi(v[0]); }
+  else if (!strcmp(key,"profile_csv")) {
+    need(key,nv,1); snprintf(prm.profile_csv,MAXPATH,"%s",v[0]);
+  }
+  else if (!strcmp(key,"profile_bins")) { need(key,nv,1); prm.profile_bins = atoi(v[0]); }
   else return 0;
   return 1;
 }
@@ -181,6 +186,7 @@ Every rank parses the same file, as pmd.c does with pmd.in.
   if (prm.lb_min_width < RCUT) die("lb_min_width must be >= RCUT");
   if (prm.lb_alpha <= 0.0 || prm.lb_alpha > 1.0) die("lb_alpha must be in (0,1]");
   if (prm.slab_frac <= 0.0 || prm.slab_frac > 1.0) die("slab_frac must be in (0,1]");
+  if (prm.profile_bins < 1) die("profile_bins must be >= 1");
 }
 
 /*--------------------------------------------------------------------*/
@@ -230,7 +236,7 @@ void output_open(void) {
     print_params(fcsv,"# ");
     fprintf(fcsv,"step,time,wall_s,ke,pe,te,temp,nglob,"
                  "tforce_max,tforce_avg,tcopy_max,tmove_max,trebal_max,"
-                 "nrebal,lambda,lambda_atoms,nmax,nmin");
+                 "nrebal,mig_passes,lambda,lambda_atoms,nmax,nmin");
     for (a=0; a<3; a++)
       if (vproc[a] > 1)
         for (k=1; k<vproc[a]; k++) fprintf(fcsv,",w%c%d","xyz"[a],k);
@@ -240,6 +246,14 @@ void output_open(void) {
     frank = fopen(prm.rank_csv,"w");
     if (!frank) { snprintf(msg,sizeof msg,"cannot open %s",prm.rank_csv); die(msg); }
     fprintf(frank,"step,rank,n,tforce,lo_x,lo_y,lo_z,w_x,w_y,w_z\n");
+  }
+  if (prm.profile_csv[0]) {
+    fprof = fopen(prm.profile_csv,"w");
+    if (!fprof) { snprintf(msg,sizeof msg,"cannot open %s",prm.profile_csv); die(msg); }
+    fprintf(fprof,"# x-density profile: atoms per bin, %d bins over [0,%.10g)\nstep",
+            prm.profile_bins,Lbox[0]);
+    for (k=0; k<prm.profile_bins; k++) fprintf(fprof,",b%d",k);
+    fprintf(fprof,"\n");
   }
 }
 
@@ -287,9 +301,9 @@ lambda_atoms = max/avg of the resident-atom count.
 
   if (sid == 0 && fcsv) {
     fprintf(fcsv,"%d,%.6f,%.6f,%.15e,%.15e,%.15e,%.15e,%d,"
-                 "%.6e,%.6e,%.6e,%.6e,%.6e,%d,%.6f,%.6f,%d,%d",
+                 "%.6e,%.6e,%.6e,%.6e,%.6e,%d,%d,%.6f,%.6f,%d,%d",
             stepCount,stepCount*prm.dt,wall_s,kinEnergy,potEnergy,totEnergy,
-            temperature,ng,mx[0],sm[0]/nproc,mx[1],mx[2],mx[3],n_rebal,
+            temperature,ng,mx[0],sm[0]/nproc,mx[1],mx[2],mx[3],n_rebal,mig_passes,
             lambda,lambda_atoms,(int)mx[4],(int)mn);
     for (a=0; a<3; a++)
       if (vproc[a] > 1)
@@ -298,7 +312,76 @@ lambda_atoms = max/avg of the resident-atom count.
     fflush(fcsv);
   }
 
+  if (prm.profile_csv[0]) {
+    double *hx = calloc((size_t)prm.profile_bins,sizeof(double));
+    double *gx = calloc((size_t)prm.profile_bins,sizeof(double));
+    if (!hx || !gx) die("out of memory (profile)");
+    for (int i=0; i<n; i++) {
+      int b = (int)((lo[0]+r[i][0])/Lbox[0]*prm.profile_bins);
+      if (b < 0) b = 0; else if (b >= prm.profile_bins) b = prm.profile_bins-1;
+      hx[b] += 1.0;
+    }
+    MPI_Reduce(hx,gx,prm.profile_bins,MPI_DOUBLE,MPI_SUM,0,MPI_COMM_WORLD);
+    if (sid == 0) {
+      fprintf(fprof,"%d",stepCount);
+      for (k=0; k<prm.profile_bins; k++) fprintf(fprof,",%d",(int)gx[k]);
+      fprintf(fprof,"\n");
+      fflush(fprof);
+    }
+    free(hx); free(gx);
+  }
+
   t_force_win = t_copy_win = t_move_win = t_rebal_win = 0.0;
+}
+
+/*--------------------------------------------------------------------*/
+void dump_xyz(void) {
+/*----------------------------------------------------------------------
+Extended-XYZ frame <dump_prefix>_<step>.xyz written by rank 0: GLOBAL
+coordinates of all atoms plus the owner rank, with the box and the
+current walls in the comment line (readable by OVITO and ASE).
+----------------------------------------------------------------------*/
+  int i,a,p,k,ntot,*cnt = NULL,*dis = NULL;
+  double *buf,*all = NULL;
+  char fname[MAXPATH+32];
+  FILE *fp;
+
+  buf = malloc(sizeof(double)*3*(size_t)(n > 0 ? n : 1));
+  if (!buf) die("out of memory (dump)");
+  for (i=0; i<n; i++) for (a=0; a<3; a++) buf[3*i+a] = lo[a] + r[i][a];
+  if (sid == 0) {
+    cnt = malloc(sizeof(int)*(size_t)nproc);
+    dis = malloc(sizeof(int)*(size_t)nproc);
+  }
+  k = 3*n;
+  MPI_Gather(&k,1,MPI_INT,cnt,1,MPI_INT,0,MPI_COMM_WORLD);
+  if (sid == 0) {
+    for (ntot=0, p=0; p<nproc; p++) { dis[p] = ntot; ntot += cnt[p]; }
+    all = malloc(sizeof(double)*(size_t)(ntot > 0 ? ntot : 1));
+    if (!all) die("out of memory (dump)");
+  }
+  MPI_Gatherv(buf,k,MPI_DOUBLE,all,cnt,dis,MPI_DOUBLE,0,MPI_COMM_WORLD);
+  if (sid == 0) {
+    snprintf(fname,sizeof fname,"%s_%07d.xyz",
+             prm.dump_prefix[0] ? prm.dump_prefix : "dump",stepCount);
+    fp = fopen(fname,"w");
+    if (!fp) die("cannot open dump file");
+    fprintf(fp,"%d\nLattice=\"%.6f 0 0 0 %.6f 0 0 0 %.6f\" "
+               "Properties=species:S:1:pos:R:3:rank:I:1 Time=%.4f Step=%d",
+            nglob,Lbox[0],Lbox[1],Lbox[2],stepCount*prm.dt,stepCount);
+    for (a=0; a<3; a++) {
+      fprintf(fp," walls_%c=\"",'x'+a);
+      for (k=0; k<=vproc[a]; k++) fprintf(fp,k ? " %.6f" : "%.6f",wall[a][k]);
+      fprintf(fp,"\"");
+    }
+    fprintf(fp,"\n");
+    for (p=0; p<nproc; p++)
+      for (i=dis[p]/3; i<(dis[p]+cnt[p])/3; i++)
+        fprintf(fp,"Ar %.5f %.5f %.5f %d\n",all[3*i],all[3*i+1],all[3*i+2],p);
+    fclose(fp);
+    free(all); free(cnt); free(dis);
+  }
+  free(buf);
 }
 
 /*--------------------------------------------------------------------*/
@@ -306,10 +389,12 @@ void output_close(void) {
 /*--------------------------------------------------------------------*/
   if (fcsv) {
     fprintf(fcsv,"# cpu %.6e comt %.6e comt_copy %.6e comt_move %.6e "
-                 "t_rebal_total %.6e n_rebal %d\n",
-            cpu,comt,comt_copy,comt_move,t_rebal_total,n_rebal);
+                 "t_rebal_total %.6e n_rebal %d mig_passes %d total_s %.6e\n",
+            cpu,comt,comt_copy,comt_move,t_rebal_total,n_rebal,mig_passes,
+            MPI_Wtime()-t_prog0);
     fclose(fcsv);
   }
   if (frank) fclose(frank);
-  fcsv = frank = NULL;
+  if (fprof) fclose(fprof);
+  fcsv = frank = fprof = NULL;
 }

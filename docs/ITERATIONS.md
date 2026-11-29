@@ -68,3 +68,32 @@ and the drift comparison divided two slopes that were both below the run's noise
 (max deviation / duration = 1.2e-05). The comparison now uses that floor (`tests/gatecheck.py`).
 
 **Decision:** merged, tagged v0.2.
+
+## v0.3: Batch 3, dynamic x-walls (Nov 29, 2026)
+
+**What changed**
+- `src/balance.c`: rebalancer every K steps (cost histogram, one `MPI_Allreduce` per axis, equal-share
+  cuts, minimum width, damping, shift + migrate until clean). Metrics: atom count and measured force time.
+- CSV instrumentation, x-density profile, per-rank CSV, XYZ dumps.
+- Gate G5; `scripts/summarize.py`, `plot_imbalance.py`, `plot_walls.py`; README "Project in one minute";
+  spoken script in `docs/PRESENTATION.md`; `docs/VALIDATION.md`.
+
+**Gates** (source unchanged since the gate run)
+
+| Gate | Result | Detail |
+|---|---|---|
+| G1 | PASS | 0 warnings with `-Wall -Wextra -Werror` |
+| G2 | PASS | 100/100 energy lines identical to `pmd_irecv.c` at P = 8 and 16 |
+| G3 | PASS | debug count + ownership checks pass; 10⁴-step drift LB on (count, K = 50): slope 4.3e-07, max deviation 5.77e-04 vs. LB off 7.5e-07, 5.77e-04 |
+| G4 | PASS | unchanged from v0.2 (≤ 1.5e-14 relative) |
+| G5 | PASS | median MD time LB on 0.501 s ≤ limit 0.797 s (LB off 0.756 s, rebalance 0.003 s) |
+
+**Key numbers** (`results/v0.3/slab_p8/summary.csv`; laptop, 8 ranks, 9,216 atoms, 10⁴ steps, K = 50,
+3 trials): run time 18.56 ± 0.19 s (off), 10.46 ± 0.14 s (count, 1.78×), 9.62 ± 0.13 s (time, 1.93×).
+Atom-count imbalance at the first record 3.90 (off) vs. 1.00 (count). Force-time imbalance averaged over
+the run 2.33 (off), 1.21 (count), 1.07 (time). All 201 rebalances together took 0.021 s.
+
+**Caveat:** 4 performance + 6 efficiency cores, ranks not pinned; the time metric also corrects for slow
+cores, so count vs. time is not yet a clean test of H2 (CARC, Batch 5).
+
+**Decision:** merged, tagged v0.3 (first attempt).

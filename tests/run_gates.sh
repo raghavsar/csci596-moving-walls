@@ -12,7 +12,7 @@ ROOT=$PWD
 MPIRUN=${MPIRUN:-mpirun --oversubscribe}
 WORK=$ROOT/tests/_work
 mkdir -p "$WORK"
-GATES=${*:-G1 G2 G3 G4}
+GATES=${*:-G1 G2 G3 G4 G5}
 RESULTS=()
 NFAIL=0
 
@@ -122,6 +122,19 @@ gate_G4() {  # Arbitrary fixed walls give the same trajectory as uniform walls
   r=$(python3 tests/gatecheck.py drift-compare "$d/j8long/out.csv" "$d/u8long/out.csv" --factor 2) || ok=0
   detail+="uniform vs jitter: $r"
   if [ $ok -eq 1 ]; then pass G4 "$detail"; else fail G4 "$detail"; fi
+}
+
+#----------------------------------------------------------------------
+gate_G5() {  # Speed: LB on is not slower than off by more than its rebalance time
+  make -s mwmd >/dev/null 2>&1
+  local d=$WORK/g5 t r offs=() ons=()
+  for t in 1 2 3; do
+    run_mwmd 8 "$d/off$t" mwmd steps=3000 step_avg=100 vproc=8,1,1 slab_frac=0.25
+    run_mwmd 8 "$d/on$t"  mwmd steps=3000 step_avg=100 vproc=8,1,1 slab_frac=0.25 lb_mode=count lb_every=50
+    offs+=("$d/off$t/out.csv"); ons+=("$d/on$t/out.csv")
+  done
+  if r=$(python3 tests/gatecheck.py speed --off "${offs[@]}" --on "${ons[@]}" --tol 0.05); then
+    pass G5 "$r"; else fail G5 "$r"; fi
 }
 
 #----------------------------------------------------------------------

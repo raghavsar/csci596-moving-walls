@@ -10,7 +10,7 @@ WARN     = -Wall -Wextra
 STD      = -std=gnu11
 LDLIBS   = -lm
 BUILD    = build
-SRC      = src/mwmd.c src/geom.c src/io.c
+SRC      = src/mwmd.c src/geom.c src/io.c src/balance.c
 HDR      = src/mwmd.h
 
 .PHONY: all mwmd debug baseline test clean

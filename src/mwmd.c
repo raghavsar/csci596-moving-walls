@@ -48,6 +48,8 @@ double t_force_win = 0.0, t_copy_win = 0.0, t_move_win = 0.0;
 double t_rebal_win = 0.0;
 double t_force_lb = 0.0, n_acc_lb = 0.0, t_rebal_total = 0.0;
 int n_rebal = 0;
+int mig_passes = 0;
+double t_prog0 = 0.0;
 double t_start = 0.0;
 
 static void init_conf_pmd(void);
@@ -61,6 +63,7 @@ int main(int argc, char **argv) {
   MPI_Init(&argc,&argv); /* Initialize the MPI environment */
   MPI_Comm_rank(MPI_COMM_WORLD, &sid);  /* My processor ID */
   MPI_Comm_size(MPI_COMM_WORLD, &nproc);
+  t_prog0 = MPI_Wtime();
 
   read_params(argc,argv);
   for (a=0; a<3; a++) vproc[a] = prm.vproc[a];
@@ -83,14 +86,19 @@ int main(int argc, char **argv) {
   init_conf();
   migrate_until_clean(); /* INIT_GLOBAL: fixes round-off at the walls */
   check_ownership("init");
+  /* Optional initial balance by atom count (no timings exist yet) */
+  if (prm.lb_mode != LB_OFF && prm.lb_initial) rebalance(LB_COUNT);
   atom_copy();
   compute_accel(); /* Computes initial accelerations */
   output_open();
+  stepCount = 0;
+  if (prm.dump_every > 0) dump_xyz();
 
   t_start = MPI_Wtime();
   for (stepCount=1; stepCount<=prm.steps; stepCount++) {
     single_step();
     if (stepCount%prm.step_avg == 0) eval_props();
+    if (prm.dump_every > 0 && stepCount%prm.dump_every == 0) dump_xyz();
   }
   cpu = MPI_Wtime() - t_start;
   if (sid == 0) printf("CPU & COMT = %le %le\n",cpu,comt);
@@ -334,6 +342,10 @@ r & rv are propagated by DeltaT using the velocity-Verlet scheme.
   for (i=0; i<n; i++) /* Update atomic coordinates to r(t+Dt) */
     for (a=0; a<3; a++) r[i][a] = r[i][a] + prm.dt*rv[i][a];
   atom_move();
+  /* Move the walls every lb_every steps (before the halo exchange, so
+     this step's forces already use the new partition) */
+  if (prm.lb_mode != LB_OFF && stepCount%prm.lb_every == 0)
+    rebalance(prm.lb_mode);
 #ifdef MWMD_DEBUG
   check_ownership("atom_move");
   {

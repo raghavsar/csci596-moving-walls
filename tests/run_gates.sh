@@ -109,7 +109,7 @@ gate_G4() {  # Arbitrary fixed walls give the same trajectory as uniform walls
   run_mwmd 8  "$d/u8"  mwmd
   run_mwmd 8  "$d/j8"  mwmd wall_jitter=0.2 wall_seed=11
   run_mwmd 16 "$d/j16" mwmd vproc=4,2,2 wall_jitter=0.2 wall_seed=12
-  run_mwmd 16 "$d/x16" mwmd vproc=8,2,1 walls_x=3,6,9,12,20,28,33,38 wall_jitter=0.2 wall_seed=13
+  run_mwmd 16 "$d/x16" mwmd vproc=8,2,1 walls_x=3,6,9,20,28,33,38 wall_jitter=0.2 wall_seed=13
   run_mwmd 1  "$d/s1"  mwmd vproc=1,1,1
   for c in j8 j16 x16 s1; do
     r=$(python3 tests/gatecheck.py compare "$d/u8/out.csv" "$d/$c/out.csv" --rtol 1e-8) || ok=0

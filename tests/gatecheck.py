@@ -7,7 +7,11 @@
       energy drift of one run: |slope| of a least-squares line through
       te(t) (per unit time, per atom) and max |te(t) - te(first row)|.
   gatecheck.py drift-compare REF.csv NEW.csv [--factor 2]
-      passes if drift(NEW) <= factor * drift(REF) for both measures.
+      passes if maxdev(NEW) <= factor * maxdev(REF) and
+      slope(NEW) <= factor * max(slope(REF), maxdev(REF) / duration).
+      The floor maxdev/duration is the smallest slope that the run can
+      tell apart from the energy fluctuations: below it, both slopes are
+      noise, and comparing two noise values with a factor is meaningless.
 """
 import argparse
 import csv
@@ -68,10 +72,13 @@ def main():
         print(f"slope={s:.3e} maxdev={m:.3e}")
         return 0
 
-    ref, new = drift(load(a.files[0])), drift(load(a.files[1]))
-    ok = new[0] <= a.factor * ref[0] and new[1] <= a.factor * ref[1]
-    print(f"{'PASS' if ok else 'FAIL'} slope {new[0]:.3e} vs ref {ref[0]:.3e}; "
-          f"maxdev {new[1]:.3e} vs ref {ref[1]:.3e}; factor {a.factor:g}")
+    rrows = load(a.files[0])
+    ref, new = drift(rrows), drift(load(a.files[1]))
+    t = col(rrows, "time")
+    floor = ref[1] / (t[-1] - t[0]) if t[-1] > t[0] else 0.0
+    ok = new[0] <= a.factor * max(ref[0], floor) and new[1] <= a.factor * ref[1]
+    print(f"{'PASS' if ok else 'FAIL'} slope {new[0]:.3e} vs ref {ref[0]:.3e} "
+          f"(noise floor {floor:.1e}); maxdev {new[1]:.3e} vs ref {ref[1]:.3e}; factor {a.factor:g}")
     return 0 if ok else 1
 
 

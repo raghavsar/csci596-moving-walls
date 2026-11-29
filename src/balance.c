@@ -77,6 +77,13 @@ void rebalance(int mode) {
     MPI_Allreduce(loc,glob,2,MPI_DOUBLE,MPI_SUM,MPI_COMM_WORLD);
     cavg = (glob[1] > 0.0) ? glob[0]/glob[1] : 1.0;
     cost = (n_acc_lb > 0.0) ? t_force_lb/n_acc_lb : cavg;
+    /* Optional exponential smoothing of this rank's cost estimate over windows:
+       short windows on ranks with few atoms give noisy timings. */
+    if (prm.lb_smooth > 0.0) {
+      static double cost_prev = -1.0;
+      if (cost_prev > 0.0) cost = prm.lb_smooth*cost_prev + (1.0-prm.lb_smooth)*cost;
+      cost_prev = cost;
+    }
   }
 
   for (a=0; a<3; a++) {

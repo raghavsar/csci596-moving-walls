@@ -59,6 +59,7 @@ typedef struct {
   int lb_bins;           /* # of histogram bins per axis */
   int lb_initial;        /* Count-balance once before step 1 */
   double lb_alpha;       /* Damping: fraction of the way to the target */
+  double lb_smooth;      /* Time metric: weight of the previous cost estimate (0 = none) */
   double lb_min_width;   /* Minimum sub-domain width (>= RCUT) */
   /* Output */
   char csv[MAXPATH];       /* Global time series (rank 0) */

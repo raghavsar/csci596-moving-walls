@@ -36,6 +36,7 @@ static void set_defaults(void) {
   prm.lb_bins = 1024;
   prm.lb_initial = 1;
   prm.lb_alpha = 1.0;
+  prm.lb_smooth = 0.0;
   prm.lb_min_width = RCUT;
   prm.dump_every = 0;
   prm.profile_bins = 200;
@@ -115,6 +116,7 @@ Returns 1 if the key is known.
   else if (!strcmp(key,"lb_bins"))    { need(key,nv,1); prm.lb_bins = atoi(v[0]); }
   else if (!strcmp(key,"lb_initial")) { need(key,nv,1); prm.lb_initial = atoi(v[0]); }
   else if (!strcmp(key,"lb_alpha"))   { need(key,nv,1); prm.lb_alpha = atof(v[0]); }
+  else if (!strcmp(key,"lb_smooth"))  { need(key,nv,1); prm.lb_smooth = atof(v[0]); }
   else if (!strcmp(key,"lb_min_width")) { need(key,nv,1); prm.lb_min_width = atof(v[0]); }
   else if (!strcmp(key,"csv")) {
     need(key,nv,1); snprintf(prm.csv,MAXPATH,"%s",v[0]);
@@ -185,6 +187,7 @@ Every rank parses the same file, as pmd.c does with pmd.in.
   if (prm.lb_bins < 16) die("lb_bins must be >= 16");
   if (prm.lb_min_width < RCUT) die("lb_min_width must be >= RCUT");
   if (prm.lb_alpha <= 0.0 || prm.lb_alpha > 1.0) die("lb_alpha must be in (0,1]");
+  if (prm.lb_smooth < 0.0 || prm.lb_smooth >= 1.0) die("lb_smooth must be in [0,1)");
   if (prm.slab_frac <= 0.0 || prm.slab_frac > 1.0) die("slab_frac must be in (0,1]");
   if (prm.profile_bins < 1) die("profile_bins must be >= 1");
 }
@@ -214,6 +217,7 @@ void print_params(FILE *fp, const char *pre) {
   fprintf(fp,"%slb_bins %d\n",pre,prm.lb_bins);
   fprintf(fp,"%slb_initial %d\n",pre,prm.lb_initial);
   fprintf(fp,"%slb_alpha %.10g\n",pre,prm.lb_alpha);
+  fprintf(fp,"%slb_smooth %.10g\n",pre,prm.lb_smooth);
   fprintf(fp,"%slb_min_width %.10g\n",pre,prm.lb_min_width);
   fprintf(fp,"%snglob %d\n",pre,nglob);
   for (a=0; a<3; a++) {

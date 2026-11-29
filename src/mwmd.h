@@ -124,6 +124,7 @@ void die(const char *msg);
 
 /* geom.c */
 void init_walls(void);
+void widths_from_walls(int a);
 void set_geometry(void);
 int count_outside(void);
 int migrate_until_clean(void);
@@ -151,6 +152,19 @@ static inline void RandVec3(double *p, double *seed) {
     x = 2.0*RandR(seed) - 1.0; y = 2.0*RandR(seed) - 1.0; s = x*x + y*y;
   }
   p[2] = 1.0 - 2.0*s; s = 2.0*sqrt(1.0 - s); p[0] = s*x; p[1] = s*y;
+}
+
+/* Counter-based RNG (splitmix64): every atom's initial velocity is a
+   function of its GLOBAL lattice index only, so the initial state is
+   identical for any number of ranks and any wall positions (gate G4). */
+static inline unsigned long long splitmix64(unsigned long long *state) {
+  unsigned long long z = (*state += 0x9E3779B97F4A7C15ULL);
+  z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+  z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+  return z ^ (z >> 31);
+}
+static inline double urand(unsigned long long *state) {
+  return (double)(splitmix64(state) >> 11) * (1.0/9007199254740992.0);
 }
 
 #endif

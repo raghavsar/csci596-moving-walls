@@ -9,7 +9,7 @@ orange; black lines are the walls between them. Left: the walls are fixed, so a 
 atoms. Right: the walls move every 50 steps so that every rank holds the same number. The bar shows the
 busiest rank's atom count divided by the average (1 = perfectly balanced).*
 
-> **Status (Nov 29, 2026, v0.4):** walls move on one or all three axes, balancing either atom count or
+> **Status (Nov 29, 2026, v0.4.1):** walls move on one or all three axes, balancing either atom count or
 > measured time, and all validation gates pass. Results so far come from a laptop (8 ranks). The
 > experiments on USC's CARC cluster come next ([slurm/](slurm/)).
 
@@ -44,8 +44,8 @@ time), how often to move the walls, and what it costs when nothing is imbalanced
 
 **Finding (laptop, preliminary).** For a hot slab filling a quarter of the box on 8 ranks, moving walls
 cut the run time from 18.6 s to 10.5 s (atom count) or 9.6 s (measured time), with 201 wall moves costing
-0.02 s in total. Moving the walls every 10 to 250 steps works equally well within the noise; every 1000
-steps is too slow to follow the expanding slab.
+0.02 s in total; parallel efficiency at 8 ranks rises from 29 % to 52 %. Moving the walls every 10 to 250
+steps works equally well within the noise; every 1000 steps is too slow to follow the expanding slab.
 
 **So what.** A change of about 300 lines to the course code's decomposition (`src/geom.c`,
 `src/balance.c`) recovers most of the lost speed, without changing its neighbor-to-neighbor
@@ -58,8 +58,8 @@ every slab width.
 
 | | Hypothesis | Status |
 |---|---|---|
-| **H1** | Without load balancing, efficiency is capped by the imbalance (*f* = 1/4 on 8 strips: only 2 ranks have work at the start). | Laptop: atom imbalance starts at 3.90 and averages 2.09; balancing gives 1.8–1.9× speedup. Efficiency vs. a serial run on CARC (E4, E5). |
-| **H2** | Measured time beats atom count, because dense atoms cost more. | Laptop: force-time imbalance 1.21 (count) vs. 1.07 (time); 1.78× vs. 1.93×. Confounded by mixed cores; CARC E2. |
+| **H1** | Without load balancing, efficiency is capped by the imbalance (*f* = 1/4 on 8 strips: only 2 ranks have work at the start, so ≤ 25 % then). | Laptop: 29 % efficiency at 8 ranks with fixed walls, 52 % with moving walls. CARC E4, E5 for larger P. |
+| **H2** | Measured time beats atom count, because dense atoms cost more. | Laptop, 4 ranks: force-time imbalance 1.11 (count) vs. 1.02 (time); 12.28 s vs. 11.63 s. CARC E2 for identical cores. |
 | **H3** | The interval K has a sweet spot. | Laptop: flat from K = 10 to 250, worse at 1000; the "too often" side is not visible at 9,216 atoms. CARC E3. |
 | **H4** | At uniform density (*f* = 1), balancing costs very little. | CARC E4. |
 
@@ -80,6 +80,38 @@ makes the counts equal but leaves the force time uneven (1.21): atoms inside the
 neighbors and cost more. Balancing on measured time evens out the time instead (1.07). **Caveat:** this
 laptop has 4 fast and 6 slower cores and the ranks are not pinned, so the time metric also corrects for a
 rank that lands on a slow core. The CARC runs, on identical cores, will separate the two effects (H2).
+
+### Atom count or measured time? (H2)
+
+To reduce the mixed-core effect, the same comparison with 4 ranks (the laptop has 4 fast cores):
+
+| 4 ranks | Walls fixed | Walls balance atom count | Walls balance force time |
+|---|---|---|---|
+| Run time (s), mean ± std of 3 | 18.40 ± 0.61 | 12.28 ± 0.27 | 11.63 ± 0.12 |
+| Busiest rank's force time ÷ average, run average | 1.65 | 1.11 | 1.02 |
+| Speedup over fixed walls | 1 | 1.50× | 1.58× |
+
+Source: [`results/v0.4.1/modes_p4/summary.csv`](results/v0.4.1/modes_p4/summary.csv). Equal atom counts
+still leave an 11 % force-time imbalance, because atoms in the dense slab have more neighbors; balancing
+on measured time removes most of it and is about 5 % faster. macOS does not let a program pin ranks to
+cores, so CARC (E2) remains the clean test.
+
+### Strong scaling (H1)
+
+![Speedup and parallel efficiency, fixed vs. moving walls](media/scaling_local.png)
+
+| Ranks P | 1 | 2 | 4 | 8 |
+|---|---|---|---|---|
+| Walls fixed: run time (s), mean ± std of 3 | 43.37 ± 0.18 | 23.06 ± 0.85 | 18.61 ± 0.49 | 18.45 ± 0.49 |
+| Walls fixed: parallel efficiency | 100 % | 94 % | 58 % | 29 % |
+| Walls balance atom count: run time (s) | 43.37 ± 0.18 | 22.25 ± 0.37 | 12.31 ± 0.33 | 10.46 ± 0.27 |
+| Walls balance atom count: parallel efficiency | 100 % | 97 % | 88 % | 52 % |
+
+Source: [`results/v0.4.1/scaling_local/scaling.csv`](results/v0.4.1/scaling_local/scaling.csv)
+(speedup S = T(1)/T(P) and efficiency S/P, as defined in class). With fixed walls, going from 4 to 8 ranks
+buys nothing (18.61 s → 18.45 s): the 4 new ranks start with no atoms. With 2 ranks the single wall
+already cuts the centered slab in half, so both versions are balanced. Part of the drop at 8 ranks with
+moving walls comes from the laptop: it has only 4 fast cores.
 
 ### How often should the walls move? (H3)
 

@@ -13,7 +13,7 @@ BUILD    = build
 SRC      = src/mwmd.c src/geom.c src/io.c src/balance.c
 HDR      = src/mwmd.h
 
-.PHONY: all mwmd debug baseline test clean
+.PHONY: all mwmd debug baseline test figures clean
 
 all: mwmd
 
@@ -47,6 +47,18 @@ $(BUILD)/pmd_irecv_8: baseline/pmd_irecv.c baseline/pmd.h | $(BUILD)
 
 test:
 	bash tests/run_gates.sh
+
+# Regenerate every figure in media/ from the stored results (no MPI needed,
+# except media/hero.gif, which needs the XYZ dumps from results/v0.4/hero/run.sh)
+figures:
+	python3 scripts/plot_imbalance.py results/v0.3/slab_p8/off_t1/out.csv results/v0.3/slab_p8/count_t1/out.csv results/v0.3/slab_p8/time_t1/out.csv -o media/imbalance_p8.png
+	python3 scripts/plot_walls.py results/v0.3/slab_p8/off_t1 results/v0.3/slab_p8/count_t1 results/v0.3/slab_p8/time_t1 -o media/walls_p8.png
+	python3 scripts/plot_interval.py results/v0.4/interval_p8 -o media/interval_p8.png
+	python3 scripts/plot_energy.py results/v0.4/validation/off/out.csv results/v0.4/validation/count/out.csv results/v0.4/validation/time/out.csv -o media/energy.png
+	python3 scripts/plot_scaling.py results/v0.4.1/scaling_local -o media/scaling_local.png
+	python3 scripts/make_diagram.py -o media/method.png
+	if ls results/v0.4/hero/count/dump_*.xyz >/dev/null 2>&1; then \
+	  python3 scripts/make_hero.py results/v0.4/hero/off results/v0.4/hero/count -o media/hero.gif; fi
 
 clean:
 	rm -rf $(BUILD)

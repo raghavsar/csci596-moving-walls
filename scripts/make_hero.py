@@ -68,12 +68,13 @@ def main():
     Lx, Ly, _ = runs[0][1][0]["box"]
     nranks = max(int(fr[0]["rank"].max()) for _, fr in runs) + 1
 
-    fig, axes = plt.subplots(2, len(runs), figsize=(5.2 * len(runs), 3.4),
-                             gridspec_kw=dict(height_ratios=[5, 1]), squeeze=False)
+    fig, axes = plt.subplots(2, len(runs), figsize=(5.6 * len(runs), 2.9),
+                             gridspec_kw=dict(height_ratios=[1.25, 0.28], hspace=0.75),
+                             squeeze=False)
     arts = []
     for j, (label, frames) in enumerate(runs):
         ax, bx = axes[0][j], axes[1][j]
-        ax.set_xlim(0, Lx); ax.set_ylim(0, Ly); ax.set_aspect("equal")
+        ax.set_xlim(0, Lx); ax.set_ylim(0, Ly)  # x stretched less than 1.2x vs. y at this size
         ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
         for s in ax.spines.values():
             s.set_visible(True); s.set_color(mwstyle.INK2); s.set_linewidth(0.8)
@@ -90,7 +91,7 @@ def main():
         bx.set_xlabel("busiest rank's atoms ÷ average", fontsize=9)
         arts.append((frames, sc, wl, bar, txt))
     ttl = fig.suptitle("", x=0.01, ha="left", fontsize=12, fontweight="bold")
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.82, bottom=0.17, wspace=0.08)
 
     def draw(i):
         out = []
@@ -110,7 +111,7 @@ def main():
 
     anim = FuncAnimation(fig, draw, frames=nfr, blit=False)
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
-    anim.save(a.out, writer=PillowWriter(fps=a.fps), dpi=90)
+    anim.save(a.out, writer=PillowWriter(fps=a.fps), dpi=100)
     print(f"wrote {a.out} ({nfr} frames)")
 
 

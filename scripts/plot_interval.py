@@ -52,9 +52,6 @@ def main():
     col = mwstyle.MODE_COLOR.get(mode, "#6250d6")
     ax.errorbar(ks, mean, yerr=sd, color=col, marker="o", ms=7, lw=2, capsize=3,
                 mec=mwstyle.SURFACE, mew=1.5, label=mwstyle.MODE_LABEL.get(mode, mode))
-    best = ks[mean.index(min(mean))]
-    ax.annotate(f"best K = {best}", (best, min(mean)), xytext=(0, -16), textcoords="offset points",
-                ha="center", fontsize=9, color=mwstyle.INK2)
     ax.set_xscale("log")
     ax.set_xticks(ks)
     ax.set_xticklabels([str(k) for k in ks])

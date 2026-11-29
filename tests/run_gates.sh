@@ -89,6 +89,20 @@ gate_G3() {  # Conservation: exact atom count every step, drift on vs off
   run_mwmd 8 "$d/debug_jitter" mwmd_debug steps=2000 wall_jitter=0.2 wall_seed=7
   [ $? -eq 0 ] && grep -q "CPU & COMT" "$d/debug_jitter/out.txt" || { ok=0; detail+="debug jittered walls aborted; "; }
   [ $ok -eq 1 ] && detail+="debug: count+ownership checked every step (2x2000 steps, P=8); "
+  if [ -f "$ROOT/src/balance.c" ]; then
+    # (a') debug build with moving walls: min-width clamp active (16 strips of a 41-sigma box),
+    #      3-axis walls with the time metric, 3-axis walls with damping
+    local c
+    for c in "clamp 16 vproc=16,1,1 lb_mode=count" \
+             "time3d 8 vproc=2,2,2 lb_axes=xyz lb_mode=time" \
+             "damp3d 16 vproc=4,2,2 lb_axes=xyz lb_mode=count lb_alpha=0.5"; do
+      set -- $c
+      local name=$1 np=$2; shift 2
+      run_mwmd "$np" "$d/debug_$name" mwmd_debug steps=1000 lb_every=10 "$@"
+      grep -q "CPU & COMT" "$d/debug_$name/out.txt" || { ok=0; detail+="debug $name aborted; "; }
+    done
+    [ $ok -eq 1 ] && detail+="debug with moving walls (K=10, 1000 steps): min-width clamp P=16, xyz time P=8, xyz damped P=16; "
+  fi
   # (b) LB off long run: reference drift for the LB-on comparison
   run_mwmd 8 "$d/off" mwmd steps=$LONG step_avg=100
   detail+="LB off drift: $(python3 tests/gatecheck.py drift "$d/off/out.csv"); "
@@ -111,7 +125,15 @@ gate_G4() {  # Arbitrary fixed walls give the same trajectory as uniform walls
   run_mwmd 16 "$d/j16" mwmd vproc=4,2,2 wall_jitter=0.2 wall_seed=12
   run_mwmd 16 "$d/x16" mwmd vproc=8,2,1 walls_x=3,6,9,20,28,33,38 wall_jitter=0.2 wall_seed=13
   run_mwmd 1  "$d/s1"  mwmd vproc=1,1,1
-  for c in j8 j16 x16 s1; do
+  local cases="j8 j16 x16 s1"
+  if [ -f "$ROOT/src/balance.c" ]; then
+    # moving walls must not change the physics either (rebalance every 10 steps)
+    run_mwmd 8  "$d/m8"  mwmd vproc=8,1,1 lb_mode=count lb_every=10
+    run_mwmd 8  "$d/t8"  mwmd vproc=2,2,2 lb_axes=xyz lb_mode=time lb_every=10
+    run_mwmd 16 "$d/c16" mwmd vproc=4,2,2 lb_axes=xyz lb_mode=count lb_every=10 lb_alpha=0.5
+    cases+=" m8 t8 c16"
+  fi
+  for c in $cases; do
     r=$(python3 tests/gatecheck.py compare "$d/u8/out.csv" "$d/$c/out.csv" --rtol 1e-8) || ok=0
     detail+="$c vs u8: $r; "
   done
@@ -133,8 +155,18 @@ gate_G5() {  # Speed: LB on is not slower than off by more than its rebalance ti
     run_mwmd 8 "$d/on$t"  mwmd steps=3000 step_avg=100 vproc=8,1,1 slab_frac=0.25 lb_mode=count lb_every=50
     offs+=("$d/off$t/out.csv"); ons+=("$d/on$t/out.csv")
   done
-  if r=$(python3 tests/gatecheck.py speed --off "${offs[@]}" --on "${ons[@]}" --tol 0.05); then
-    pass G5 "$r"; else fail G5 "$r"; fi
+  local ok=1 detail=""
+  r=$(python3 tests/gatecheck.py speed --off "${offs[@]}" --on "${ons[@]}" --tol 0.05) || ok=0
+  detail+="x walls, P=8: $r; "
+  offs=(); ons=()
+  for t in 1 2 3; do  # 3-axis walls on a 4x2x1 grid
+    run_mwmd 8 "$d/off3d$t" mwmd steps=3000 step_avg=100 vproc=4,2,1 slab_frac=0.25
+    run_mwmd 8 "$d/on3d$t"  mwmd steps=3000 step_avg=100 vproc=4,2,1 slab_frac=0.25 lb_mode=count lb_every=50 lb_axes=xyz
+    offs+=("$d/off3d$t/out.csv"); ons+=("$d/on3d$t/out.csv")
+  done
+  r=$(python3 tests/gatecheck.py speed --off "${offs[@]}" --on "${ons[@]}" --tol 0.05) || ok=0
+  detail+="xyz walls, P=4x2x1: $r"
+  if [ $ok -eq 1 ]; then pass G5 "$detail"; else fail G5 "$detail"; fi
 }
 
 #----------------------------------------------------------------------

@@ -97,3 +97,34 @@ the run 2.33 (off), 1.21 (count), 1.07 (time). All 201 rebalances together took 
 cores, so count vs. time is not yet a clean test of H2 (CARC, Batch 5).
 
 **Decision:** merged, tagged v0.3 (first attempt).
+
+## v0.4: Batch 4, 3-axis walls, time metric, damping (Nov 29, 2026)
+
+**What changed**
+- Gates extended: debug runs with moving walls (minimum-width clamp at 16 strips, 3-axis time metric,
+  3-axis damped count), moving walls reproduce the fixed-wall trajectory (x count, xyz time, xyz damped),
+  speed gate on a 4×2×1 grid with 3-axis walls.
+- Fix: the initial balance is never damped (with `lb_alpha 0.5` damped runs started at imbalance 1.39).
+- Local sweeps (`scripts/sweep_local.sh`): rebalancing interval K and damping; energy-conservation runs;
+  hero animation, method diagram; README restructured into the final layout; CARC scripts for E1–E6.
+
+**Gates** (after the fix; numbers in `results/v0.4/gates/gates.txt`)
+
+| Gate | Result | Detail |
+|---|---|---|
+| G1 | PASS | 0 warnings with `-Wall -Wextra -Werror` |
+| G2 | PASS | 100/100 energy lines identical to `pmd_irecv.c` at P = 8 and 16 |
+| G3 | PASS | debug count + ownership every step, including the 3 moving-wall cases; drift LB on vs. off: max deviation 5.77e-04 vs. 5.77e-04 |
+| G4 | PASS | 7 wall layouts (3 of them moving, 2 on all three axes) match uniform walls to ≤ 1.5e-14 relative |
+| G5 | PASS | x walls 0.49 s ≤ limit 0.86 s; xyz walls (4×2×1) 0.39 s ≤ limit 0.56 s |
+
+**Key numbers** (laptop, 8 ranks, 3 trials):
+- K sweep (`results/v0.4/interval_p8/summary.csv`): off 18.97 ± 0.53 s; K = 10, 25, 50, 100, 250:
+  10.18–10.91 s (overlapping error bars); K = 1000: 11.99 ± 0.70 s, average atom imbalance 1.37 vs. 1.00.
+  1001 wall moves cost 0.055 s. Run before the damping fix, which does not affect undamped runs.
+- Damping (`results/v0.4/damping_p8/summary.csv`): time α = 1 10.11 ± 1.23 s, time α = 0.5
+  9.98 ± 0.82 s, count α = 0.5 10.53 ± 0.49 s: no measurable effect; default stays α = 1.
+
+**Fix attempts:** 1 (initial damping), gates re-run and passed.
+
+**Decision:** merged, tagged v0.4.

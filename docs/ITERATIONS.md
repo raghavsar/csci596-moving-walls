@@ -159,3 +159,14 @@ point at the hero animation.
 0.013 s (count) and 0.015 s (time) in total.
 
 **Decision:** merged, tagged v0.4.2.
+
+## v0.4.3: improvement cycle, x-only vs 3-axis walls preview (Nov 29, 2026)
+
+**What changed:** no source change. 16-rank imbalance comparison of x-only and 3-axis walls (E6 preview;
+oversubscribed, so times are not reported).
+
+**Key numbers** (`results/v0.4.3/axes_p16/summary.csv`): atom-count imbalance at the first record with
+moving walls 1.47 (16 × 1 × 1; minimum-width bound 1.46) vs. 1.02 (4 × 2 × 2); averaged over 3000 steps
+1.09 for both.
+
+**Decision:** merged, tagged v0.4.3.

@@ -9,7 +9,7 @@ orange; black lines are the walls between them. Left: the walls are fixed, so a 
 atoms. Right: the walls move every 50 steps so that every rank holds the same number. The bar shows the
 busiest rank's atom count divided by the average (1 = perfectly balanced).*
 
-> **Status (Nov 29, 2026, v0.4.2):** walls move on one or all three axes, balancing either atom count or
+> **Status (Nov 29, 2026, v0.4.3):** walls move on one or all three axes, balancing either atom count or
 > measured time, and all validation gates pass. Results so far come from a laptop (8 ranks). The
 > experiments on USC's CARC cluster come next ([slurm/](slurm/)).
 
@@ -124,6 +124,22 @@ Uniform density (the "slab" fills the whole box, 36,864 atoms), 8 ranks, 5000 st
 
 Source: [`results/v0.4.2/uniform_p8/summary.csv`](results/v0.4.2/uniform_p8/summary.csv). The walls cost
 about 0.05 % of the run, far below the laptop's run-to-run noise (about 7 %).
+
+### Walls on one axis or three? (E6 preview)
+
+With 16 ranks the x-only walls run into the minimum width: 16 strips at least 2.5σ wide cannot all fit
+inside the 27.4σ slab, so the busiest strip must hold at least 16 / (27.4 / 2.5) ≈ 1.46 times the average.
+A 4 × 2 × 2 grid needs only 4 cuts along x.
+
+| 16 ranks, atom-count balancing | x-only walls (16 × 1 × 1) | Walls on all axes (4 × 2 × 2) |
+|---|---|---|
+| Busiest rank's atoms ÷ average, at the start (fixed walls) | 3.99 | 2.08 |
+| Busiest rank's atoms ÷ average, at the start (moving walls) | 1.47 | 1.02 |
+| Same, averaged over 3000 steps (moving walls) | 1.09 | 1.09 |
+
+Source: [`results/v0.4.3/axes_p16/summary.csv`](results/v0.4.3/axes_p16/summary.csv) (1 trial; 16 ranks
+on 10 cores, so only the imbalance is reported, not times). The measured 1.47 matches the minimum-width
+bound. Once the slab has expanded, x-only walls have room again and both layouts balance equally well.
 
 ### How often should the walls move? (H3)
 

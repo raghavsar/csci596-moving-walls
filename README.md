@@ -2,8 +2,43 @@
 
 **Question: when does moving the domain walls pay off?**
 
-> **Status (Nov 28, 2026):** work in progress for the CSCI 596 final project (USC, Fall 2026).
-> Baseline imported; global-geometry rewrite underway. Results below are *planned*, not yet measured.
+> **Status (Nov 29, 2026, v0.3):** the walls move, and all five validation gates pass
+> ([docs/VALIDATION.md](docs/VALIDATION.md)). The first result below comes from a laptop (8 MPI ranks);
+> the experiments on USC's CARC cluster come next.
+
+## Project in one minute
+
+**The problem.** The parallel MD code from class cuts the box into equal slices, one per processor.
+Start with a hot, dense block of atoms in the middle quarter of an empty box: with 8 slices, only the
+middle 2 contain atoms. Those 2 do all the work while the other 6 wait.
+
+**The fix.** Let the walls between slices move. Every 50 steps the processors count where the atoms are,
+slide the walls so that each slice holds an equal share, and hand over the atoms that changed owner. As
+the block spreads, the walls follow it:
+
+![Wall positions over time on top of the atom density](media/walls_p8.png)
+
+*Atom density along x (darker = more atoms) as the block expands; black-and-white lines are the 7 walls
+between the 8 slices. Left: fixed walls. Middle: walls balance the atom count. Right: walls balance the
+measured force-computation time.*
+
+**First result** (8 ranks, 9,216 atoms, 10,000 steps, 3 trials each;
+[`results/v0.3/slab_p8/summary.csv`](results/v0.3/slab_p8/summary.csv)):
+
+![Load imbalance over time](media/imbalance_p8.png)
+
+| | Walls fixed | Walls balance atom count | Walls balance force time |
+|---|---|---|---|
+| Busiest rank's atoms ÷ average, at the start | 3.90 | 1.00 | 1.24 |
+| Busiest rank's force time ÷ average, run average | 2.33 | 1.21 | 1.07 |
+| Run time (s), mean ± std of 3 | 18.56 ± 0.19 | 10.46 ± 0.14 | 9.62 ± 0.13 |
+| Speedup over fixed walls | 1 | 1.78× | 1.93× |
+| Time spent moving walls (s, all 201 moves) | 0 | 0.021 | 0.022 |
+
+Moving the walls costs about 0.2 % of the run and makes it 1.8 to 1.9 times faster. **Caveat:** this
+laptop has 4 fast and 6 slower cores, and the 8 ranks are not pinned to cores. Balancing on measured time
+also compensates for a rank that lands on a slower core, so the gap between "count" and "time" here mixes
+two effects. The CARC runs, on identical cores, will separate them.
 
 ## The problem in one paragraph
 

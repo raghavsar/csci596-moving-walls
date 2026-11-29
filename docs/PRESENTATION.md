@@ -1,7 +1,8 @@
 # One-minute presentation (Wed Dec 2, 2026)
 
 **Rules:** the only allowed media is the GitHub repository itself (talking with nothing on screen is
-also fine). **On screen:** the repo's README on GitHub, scrolled to the first figure.
+also fine). **On screen:** the repo's README on GitHub, section "Project in one minute": the wall
+figure while describing the fix, then scroll to the imbalance plot for the result.
 
 ## Spoken script (~160 words, about one minute)
 
@@ -23,15 +24,11 @@ The question: when does this pay off? Counting atoms or measuring time, how ofte
 and what it costs when atoms are already even.
 
 **First result (0:50 to 1:00)**
-> *Fill in from the first result in `results/v0.3/` (never guess the numbers):*
-> "On this plot, with **[P]** processors, the busiest one starts at **[X]** times the average load;
-> moving walls bring it down to **[Y]**."
+On this plot, with eight processors, the busiest one starts at almost four times the average load.
+Moving walls bring it down to one, and the run finishes 1.8 times faster. Thanks!
 
-Thanks!
-
-**If the first result is not ready**, replace the last part with:
-"The code is written and checked against the class version; the timing runs on the USC cluster are next.
-Thanks!"
+> *Sources: `results/v0.3/slab_p8/summary.csv`: atom-count imbalance at the first record 3.90 (fixed) vs.
+> 1.00 (count); run time 18.56 s vs. 10.46 s = 1.78× (mean of 3 trials, laptop, 8 ranks).*
 
 ## Notes
 

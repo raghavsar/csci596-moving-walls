@@ -19,5 +19,5 @@ for t in 1 2 3; do
     bash scripts/run_case.sh $D/${m}_t$t 16 inputs/slab_carc.in lb_mode=$m
   done
 done
-cp "$0" $D/ 2>/dev/null || cp slurm/e2_modes.sl $D/
+cp slurm/e2_modes.sl $D/
 python3 scripts/summarize.py $D

@@ -4,6 +4,9 @@ Account `anakano_429` is shared by the whole class: every job here stays at **â‰
 â‰¤ 4 nodes**, keeps all trials of an experiment in one job, and should be submitted only after checking
 the queue (`squeue -A anakano_429`). Submit from the repository root on Discovery.
 
+0. Get the code onto Discovery (USC VPN on): `git clone <GitHub URL>` once the repo is pushed, or
+   `rsync -a --exclude build --exclude tests/_work ~/code/csci596-moving-walls/ discovery:csci596/moving-walls/`;
+   copy results back the same way (`rsync -a discovery:csci596/moving-walls/results/ results/`).
 1. `sinfo -o "%20N %10c %40f"`: pick one CPU model and set the same `--constraint` in every script.
 2. `sbatch slurm/pilot.sl`: hardware record, G2 on CARC, and timing of 1000 steps (sizes `STEPS`).
 3. `sbatch slurm/e1_validate.sl`: all gates on CARC.

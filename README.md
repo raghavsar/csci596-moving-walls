@@ -227,6 +227,8 @@ happens with fixed walls too); after that the energy stays flat.*
 ## 6. Reproduce
 
 ```bash
+git clone https://github.com/raghavsar/csci596-moving-walls.git && cd csci596-moving-walls
+
 # build and validate (needs an MPI compiler wrapper `mpicc` and `mpirun`)
 make                      # build/mwmd
 make test                 # gates G1-G5, ~1-2 minutes on 8 cores

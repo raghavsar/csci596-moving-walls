@@ -2,8 +2,8 @@
 
 **Rules:** the only allowed media is the GitHub repository itself (talking with nothing on screen is
 also fine). **On screen:** the repo's README on GitHub. The animation at the top plays during "the
-problem" and "the fix" (left: fixed walls, right: moving walls); scroll to the imbalance plot in
-Results for the last line.
+problem" and "the fix" (left: fixed walls, right: moving walls); scroll to the first plot in Results
+("Moving walls pay off when the atoms are bunched up") for the last line.
 
 ## Spoken script (~160 words, about one minute)
 
@@ -24,12 +24,16 @@ spreads, the walls follow it.
 The question: when does this pay off? Counting atoms or measuring time, how often to move the walls,
 and what it costs when atoms are already even.
 
-**First result (0:50 to 1:00)**
-On this plot, with eight processors, the busiest one starts at almost four times the average load.
-Moving walls bring it down to one, and the run finishes 1.8 times faster. Thanks!
+**The answer (0:50 to 1:00)**
+On USC's cluster, the more bunched up the atoms, the bigger the win: over four times faster on sixteen
+processors, and nothing lost when they're already even. Thanks!
 
-> *Sources: `results/v0.3/slab_p8/summary.csv`: atom-count imbalance at the first record 3.90 (fixed) vs.
-> 1.00 (count); run time 18.56 s vs. 10.46 s = 1.78× (mean of 3 trials, laptop, 8 ranks).*
+> *Sources: `results/v0.5/e4_fraction_p16/fraction.csv` (CARC, 16 ranks, mean of 3 trials): atoms
+> starting in 1/8 of the box 4.34× (atom count) and 4.37× (measured time) faster than fixed walls; atoms
+> filling the box 1.00× and 1.08×.*
+>
+> *If asked: at 64 processors fixed walls reach 21 % parallel efficiency, moving walls 69 %
+> (`results/v0.5/e5_scaling/scaling.csv`).*
 
 ## Notes
 

@@ -202,3 +202,28 @@ Every commit message was rewritten to drop an automatic co-author line (and one 
 back on its own line). File contents did not change: every branch and tag has the same file tree as
 before. Commit IDs did change; `docs/COMMIT_MAP.md` maps the IDs in earlier run records to the current
 commits.
+
+## v0.5: Batch 5, CARC experiments E1–E6 (Dec 1, 2026)
+
+**Setup:** CARC Discovery, `main`, AMD EPYC 7513 (`--constraint=epyc-7513`), 16 ranks per node,
+GCC 13.3.0, Open MPI 5.0.5, `mpirun --bind-to core`; 3 trials per case. The pilot (16 ranks, 1000 steps:
+28.45 s fixed vs. 8.52 s atom count) sized every job under 15 minutes; E5 was moved from a 250k-atom
+system (estimated 44 minutes) to the E2 system at 500 steps plus a serial reference. Never more than
+4 nodes at once.
+
+**Gates:** G1–G5 PASS on CARC (E1, `results/v0.5/e1_validate/`) and on the laptop.
+
+**Key numbers** (`results/v0.5/*/summary.csv`, `fraction.csv`, `scaling.csv`):
+* E2 (16 ranks, *f* = 1/4, 4000 steps): 73.47 ± 1.23 s fixed, 27.57 ± 0.11 s atom count, 24.92 ± 0.03 s
+  force time; H2 confirmed on identical cores.
+* E3: K = 10–250 equal (14.08–14.13 s), K = 1000 16.87 s.
+* E4: speedup 4.3–4.4× at *f* = 1/8, 3.2–3.4× at 1/4, 1.8–2.0× at 1/2, 1.00–1.08× at 1 (H4).
+* E5: efficiency at 64 ranks 21 % fixed vs. 69 % force time (H1).
+* E6: 64 ranks, x-only walls stop at the minimum-width bound (2.96 vs. 2.92 predicted); 4 × 4 × 4 walls
+  1.02; 3.89 s vs. 9.08 s.
+
+**Process note:** the first E1 submission was cancelled before it started: G1 runs `make clean` and would
+have deleted `build/mwmd` under E2 and E3 running from the same folder. E1 now runs from a second clone
+(slurm/README.md).
+
+**Decision:** merged, tagged v0.5.

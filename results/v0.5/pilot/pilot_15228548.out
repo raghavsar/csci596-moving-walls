@@ -1,0 +1,27 @@
+Architecture:        x86_64
+CPU op-mode(s):      32-bit, 64-bit
+Byte Order:          Little Endian
+CPU(s):              64
+On-line CPU(s) list: 0-63
+Thread(s) per core:  1
+Core(s) per socket:  32
+Socket(s):           2
+NUMA node(s):        2
+Vendor ID:           AuthenticAMD
+CPU family:          25
+Model:               1
+Model name:          AMD EPYC 7513 32-Core Processor
+Stepping:            1
+CPU MHz:             2595.264
+BogoMIPS:            5190.52
+Virtualization:      AMD-V
+L1d cache:           32K
+L1i cache:           32K
+L2 cache:            512K
+[G2] PASS  P=8: 100/100 energy lines identical; P=16: 100/100 energy lines identical; 
+
+| Gate | Result | Detail |
+|------|--------|--------|
+| G2 | PASS | P=8: 100/100 energy lines identical; P=16: 100/100 energy lines identical;  |
+done: results/v0.5/pilot/off_t1 (CPU & COMT = 2.845311e+01 6.291746e-01)
+done: results/v0.5/pilot/count_t1 (CPU & COMT = 8.517311e+00 2.155768e-01)

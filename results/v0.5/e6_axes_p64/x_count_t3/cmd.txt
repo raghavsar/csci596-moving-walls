@@ -1,0 +1,1 @@
+mpirun --bind-to core -n 64 build/mwmd input.in csv=out.csv profile_csv=profile.csv rank_csv=ranks.csv steps=2000 vproc=64,1,1 lb_mode=count

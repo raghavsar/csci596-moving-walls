@@ -1,0 +1,5 @@
+date 2026-12-01T22:04:54Z
+Linux a02-17.hpc.usc.edu 4.18.0-553.126.1.el8_10.x86_64 #1 SMP Fri May 29 15:43:47 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+model name	: AMD EPYC 7513 32-Core Processor
+SLURM_JOB_ID=15229164 SLURM_NODELIST=a02-[17-18],a03-[07-08]
+mpirun (Open MPI) 5.0.5

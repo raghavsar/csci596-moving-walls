@@ -9,12 +9,12 @@
 # E6: x-only walls (64 strips) vs 3-axis walls (4 x 4 x 4), P = 64, f = 1/4.
 # With 64 strips the minimum width (RCUT) stops the x-walls from packing
 # into the slab; a 4x4x4 grid needs only 4 x-cuts.
-#   sbatch --export=ALL,STEPS=1000,MODE=count slurm/e6_axes.sl
+#   sbatch --export=ALL,MODE=count slurm/e6_axes.sl   (STEPS = 2000, ~4 min)
 #----------------------------------------------------------------------
 set -eu
 module load usc
 export MPIRUN="mpirun --bind-to core"
-STEPS=${STEPS:-1000}; MODE=${MODE:-count}
+STEPS=${STEPS:-2000}; MODE=${MODE:-count}
 make -s mwmd
 D=results/${TAG:-v0.5}/e6_axes_p64
 for t in 1 2 3; do

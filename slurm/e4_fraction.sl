@@ -10,12 +10,12 @@
 # E4 (H1, H4): slab fraction f in {1/8, 1/4, 1/2, 1}, one array task per f;
 # LB off vs count vs time, P = 16 strips, 3 trials. f = 1 measures the
 # overhead when nothing is imbalanced.
-#   sbatch --export=ALL,STEPS=2000 slurm/e4_fraction.sl
+#   sbatch slurm/e4_fraction.sl   (STEPS = 1500: f = 1 has 4x the atoms; ~8 min)
 #----------------------------------------------------------------------
 set -eu
 module load usc
 export MPIRUN="mpirun --bind-to core"
-STEPS=${STEPS:-2000}
+STEPS=${STEPS:-1500}
 FS=(0.125 0.25 0.5 1.0)
 F=${FS[$SLURM_ARRAY_TASK_ID]}
 make -s mwmd

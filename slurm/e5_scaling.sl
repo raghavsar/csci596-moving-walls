@@ -4,7 +4,7 @@
 #SBATCH --time=00:15:00
 #SBATCH --output=e5_%j.out
 #SBATCH -A anakano_429
-##SBATCH --constraint=CHOOSE_AFTER_SINFO
+#SBATCH --constraint=epyc-7513    # one CPU model for every experiment (sinfo, Dec 1)
 #----------------------------------------------------------------------
 # E5: strong scaling, P = 4 ... 64, ~250k atoms (192 x 36 x 36 cells, f = 1/4),
 # LB off vs the best setting from E2/E3 (MODE, K), 3 trials.
@@ -13,10 +13,10 @@
 #----------------------------------------------------------------------
 set -eu
 module load usc
-export MPIRUN=mpirun
+export MPIRUN="mpirun --bind-to core"
 STEPS=${STEPS:-1000}; MODE=${MODE:-time}; K=${K:-50}
 make -s mwmd
-D=results/$(git describe --tags --always)/e5_scaling
+D=results/${TAG:-v0.5}/e5_scaling
 GRID=([4]=4,1,1 [8]=8,1,1 [16]=16,1,1 [32]=16,2,1 [64]=16,2,2)
 for t in 1 2 3; do
   for P in 4 8 16 32 64; do

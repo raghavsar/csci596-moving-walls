@@ -1,0 +1,16 @@
+# Expanding hot slab, CARC scale (Batch 5).
+# 128 x 24 x 24 unit cells; slab = 32 cells along x (f = 1/4): 73,728 atoms.
+# Uniform x-width at P = 16 strips: 13.7 sigma; equal-count width inside the slab: ~3.4 sigma (> RCUT).
+vproc      16 1 1
+ucells     128 24 24
+density    0.8
+init_temp  3.0
+dt         0.005
+steps      5000
+step_avg   100
+slab_frac  0.25
+init_mode  global
+seed       2026
+lb_mode    off
+lb_every   50
+lb_axes    x

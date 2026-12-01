@@ -1,9 +1,15 @@
 # Validation gates
 
 `make test` (= `bash tests/run_gates.sh`) runs every gate and prints a results table; the exit code is
-the number of failed gates. Run a subset with `bash tests/run_gates.sh G2 G4`. On CARC set
-`MPIRUN=srun`. Work files go to `tests/_work/` (git-ignored). Each batch is merged only when all of its
-gates pass; results per batch are in [ITERATIONS.md](ITERATIONS.md).
+the number of failed gates. Run a subset with `bash tests/run_gates.sh G2 G4`. On CARC the job script
+`slurm/e1_validate.sl` sets `MPIRUN="mpirun --bind-to core"`. Work files go to `tests/_work/`
+(git-ignored). Each batch is merged only when all of its gates pass; results per batch are in
+[ITERATIONS.md](ITERATIONS.md).
+
+All five gates pass on the laptop (clang 17, Open MPI 5.0.11;
+[`results/v0.4/gates/gates.txt`](../results/v0.4/gates/gates.txt)) and on CARC Discovery (GCC 13.3,
+Open MPI 5.0.5, AMD EPYC 7513;
+[`results/v0.5/e1_validate/e1_gates_15228612.md`](../results/v0.5/e1_validate/e1_gates_15228612.md)).
 
 | Gate | Question | How it is checked | Pass criterion |
 |---|---|---|---|

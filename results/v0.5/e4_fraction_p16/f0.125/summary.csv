@@ -1,0 +1,4 @@
+case,trials,cpu_mean_s,cpu_std_s,comt_mean_s,rebal_mean_s,n_rebal,lambda_atoms_first,lambda_atoms_avg,lambda_force_avg,speedup_vs_off
+off,3,28.0314,0.0866336,0.696004,0,0,7.8138,5.76073,6.1942,1
+count,3,6.45463,0.0231982,0.225052,0.0136517,31,1.46832,1.16389,1.29171,4.34284
+time,3,6.41914,0.0184763,0.189384,0.0133634,31,1.46571,1.42268,1.28145,4.36685

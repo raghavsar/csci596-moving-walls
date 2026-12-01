@@ -7,8 +7,8 @@ RUN_DIR holds one sub-directory per run, named <case>_t<trial> (for example
 off_t1, count_t2), each with an out.csv written by mwmd. For every case this
 prints and writes (default RUN_DIR/summary.csv): the number of trials, the
 MD-loop time `cpu` (mean and sample std), communication and rebalance time,
-the speedup over the case named `off` (ratio of mean times), and the
-imbalance measures averaged over the run.
+the speedup over the case named `off` (or `<prefix>_off` for `<prefix>_<mode>`;
+ratio of mean times), and the imbalance measures averaged over the run.
 """
 import argparse
 import os
@@ -65,8 +65,10 @@ def main():
             "lambda_atoms_avg": st.mean(st.mean(d["lambda_atoms"]) for d in data),
             "lambda_force_avg": st.mean(st.mean(d["lambda"]) for d in data),
         })
-    off = next((r for r in rows if r["case"] == "off"), None)
-    for r in rows:
+    by_case = {r["case"]: r for r in rows}
+    for r in rows:   # reference: the case `off`, or `<prefix>_off` for a case `<prefix>_<mode>`
+        pre = r["case"].rsplit("_", 1)[0] + "_" if "_" in r["case"] else ""
+        off = by_case.get(pre + "off") or by_case.get("off")
         r["speedup_vs_off"] = off["cpu_mean_s"] / r["cpu_mean_s"] if off else float("nan")
 
     order = {"off": 0, "count": 1, "time": 2}

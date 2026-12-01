@@ -28,14 +28,18 @@ def main():
     mwstyle.setup()
 
     t = {}
-    meta0 = None
+    meta0, grid, host = None, {}, ""
     for name in sorted(os.listdir(a.run_dir)):
         m = re.fullmatch(r"P(\d+)_(\w+?)_t\d+", name)
         f = os.path.join(a.run_dir, name, "out.csv")
         if m and os.path.isfile(f):
             t.setdefault((int(m.group(1)), m.group(2)), []).append(footer(f)["cpu"])
+            meta = mwstyle.load_csv(f)[0]
+            grid[int(m.group(1))] = [int(v) for v in meta.get("vproc", ["1", "1", "1"])]
             if meta0 is None:
-                meta0 = mwstyle.load_csv(f)[0]
+                meta0 = meta
+                hp = os.path.join(a.run_dir, name, "host.txt")
+                host = open(hp).read() if os.path.isfile(hp) else ""
     t1 = st.mean(t[(1, "off")])
     modes = sorted({md for (_, md) in t}, key=lambda md: {"off": 0, "count": 1, "time": 2}.get(md, 9))
 
@@ -60,12 +64,14 @@ def main():
     ax1.annotate("ideal", (pall[-1], pall[-1]), xytext=(-4, 0), textcoords="offset points",
                  ha="right", va="center", fontsize=9, color=mwstyle.INK2)
     ax2.axhline(1, color=mwstyle.INK2, lw=1, ls=":")
+    ps_all = sorted({p for p, _ in t})
+    grids = [f"{p} = {'×'.join(map(str, grid[p]))}" for p in ps_all if grid[p][1:] != [1, 1]]
     for ax in (ax1, ax2):
         ax.set_xscale("log", base=2)
-        ax.set_xticks(sorted({p for p, _ in t}))
-        ax.set_xticklabels([str(p) for p in sorted({p for p, _ in t})])
+        ax.set_xticks(ps_all)
+        ax.set_xticklabels([str(p) for p in ps_all])
         ax.minorticks_off()
-        ax.set_xlabel("ranks P (strips along x)")
+        ax.set_xlabel("ranks P")
     ax1.set_title("Speedup  T(1) / T(P)", loc="left")
     ax2.set_title("Parallel efficiency  speedup / P", loc="left")
     ax1.set_ylim(bottom=0)
@@ -74,10 +80,16 @@ def main():
     ax1.legend(loc="upper left")
     fig.suptitle("Strong scaling of the expanding slab", x=0.01, ha="left", fontsize=13, fontweight="bold")
     n = len(t[(1, "off")])
+    if "SLURM_JOB_ID=none" not in host and "model name" in host:   # cluster run: name the CPU
+        cpu = re.search(r"model name\s*:\s*(.+)", host).group(1).strip()
+        hw = f"CARC Discovery, {cpu}, 16 ranks per node"
+    else:
+        hw = "laptop (4 performance + 6 efficiency cores)"
+    layout = "P strips along x" + (f" ({', '.join(grids)} grids)" if grids else "")
     fig.text(0.01, 0.9, f"N = {meta0.get('nglob', ['?'])[0]} atoms, f = {meta0.get('slab_frac', ['?'])[0]}, "
-             f"{meta0.get('steps', ['?'])[0]} steps, mean of {n} trials; laptop (4 performance + 6 "
-             f"efficiency cores)", ha="left", fontsize=9.5, color=mwstyle.INK2)
-    fig.tight_layout(rect=(0, 0, 0.97, 0.88))
+             f"{meta0.get('steps', ['?'])[0]} steps, mean of {n} trials; {layout}\n{hw}", ha="left",
+             va="top", fontsize=9.5, color=mwstyle.INK2)
+    fig.tight_layout(rect=(0, 0, 0.97, 0.84))
     mwstyle.save(fig, a.out)
 
     out = os.path.join(a.run_dir, "scaling.csv")

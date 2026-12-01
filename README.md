@@ -236,7 +236,8 @@ make test                 # gates G1-G5, ~1-2 minutes on 8 cores
 # one run: 8 ranks, slab of 1/4 of the box, walls balancing atom count every 50 steps
 mpirun -n 8 build/mwmd inputs/slab_local.in lb_mode=count lb_every=50 csv=out.csv
 
-# the results in this README (each script records input, command, git hash and host)
+# the results in this README (each script records input, command, git hash and host;
+# hashes recorded before Dec 1, 2026 map to current commits in docs/COMMIT_MAP.md)
 bash results/v0.3/slab_p8/run.sh                     # off / count / time, 3 trials
 bash scripts/sweep_local.sh interval results/v0.4/interval_p8 count
 bash scripts/sweep_local.sh damping  results/v0.4/damping_p8

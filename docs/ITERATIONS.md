@@ -195,3 +195,10 @@ timing means in that summary are not usable.
 
 **Decision:** not merged; no run-time benefit shown. Retry on CARC (identical cores, no stalls) if time
 allows.
+
+## Housekeeping: commit messages rewritten (Dec 1, 2026)
+
+Every commit message was rewritten to drop an automatic co-author line (and one cherry-pick note was put
+back on its own line). File contents did not change: every branch and tag has the same file tree as
+before. Commit IDs did change; `docs/COMMIT_MAP.md` maps the IDs in earlier run records to the current
+commits.

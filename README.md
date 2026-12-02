@@ -13,7 +13,7 @@ busiest rank's atom count divided by the average (1 = perfectly balanced).*
 > measured time; all validation gates pass on the laptop and on USC's CARC cluster, and the CARC
 > experiments E1–E6 (up to 64 ranks) are in.
 
-## 1. Project in one minute
+## 1. Project Overview
 
 **The problem.** The parallel MD code from class cuts the box into equal slices, one per processor.
 Start with a hot, dense block of atoms in the middle quarter of an empty box: with 8 slices, only the

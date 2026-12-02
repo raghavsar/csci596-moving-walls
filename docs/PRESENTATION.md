@@ -6,8 +6,8 @@ allowed on screen is the "very preliminary" GitHub repository; the final submiss
 
 **On screen:** the repo's README on GitHub.
 - *Problem* and *methods*: the animation at the top (left: fixed walls, right: moving walls).
-- *Expected results*: scroll to the first plot in Results ("Moving walls pay off when the atoms are
-  bunched up").
+- *Expected results*: scroll to "When does it pay off?" in Results, to the bar figure ("Run time on 16
+  processors: fixed walls vs. moving walls"): one row per starting layout, the speedup on the right.
 
 ## Spoken script (~165 words, about one minute)
 

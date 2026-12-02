@@ -77,6 +77,14 @@ hardware in the box at the end of this section). Earlier laptop results are kept
 
 ### When does it pay off? Slab width (E4, H1, H4)
 
+The short version first. Each row is one test on 16 processors: the sketch shows where the atoms start,
+and the two bars are the run times with fixed and with moving walls.
+
+![Run time with fixed vs. moving walls for each starting layout of the atoms](media/fraction_bars_p16.png)
+
+The same runs as speedups, for both ways of moving the walls (balancing the atom count or the measured
+time):
+
 ![Speedup over fixed walls vs. slab fraction](media/fraction_p16.png)
 
 16 ranks (16 strips along x), 128 × 24 × 24 unit cells, 1500 steps, walls move every 50 steps. The atoms
@@ -328,7 +336,7 @@ bash results/v0.4/hero/run.sh                        # animation data (XYZ dumps
 
 # summaries and figures read only from results/; `make figures` regenerates every figure
 python3 scripts/summarize.py results/v0.5/e2_modes_p16
-python3 scripts/plot_fraction.py results/v0.5/e4_fraction_p16 -o media/fraction_p16.png
+python3 scripts/plot_fraction.py results/v0.5/e4_fraction_p16 -o media/fraction_p16.png --bars media/fraction_bars_p16.png
 python3 scripts/plot_scaling.py results/v0.5/e5_scaling -o media/scaling_p64.png
 ```
 

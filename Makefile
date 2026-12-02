@@ -60,7 +60,7 @@ figures:
 	python3 scripts/plot_imbalance.py results/v0.5/e2_modes_p16/off_t1/out.csv results/v0.5/e2_modes_p16/count_t1/out.csv results/v0.5/e2_modes_p16/time_t1/out.csv -o media/imbalance_p16.png
 	python3 scripts/plot_walls.py results/v0.5/e2_modes_p16/off_t1 results/v0.5/e2_modes_p16/count_t1 results/v0.5/e2_modes_p16/time_t1 -o media/walls_p16.png
 	python3 scripts/plot_interval.py results/v0.5/e3_interval_p16_count -o media/interval_p16.png
-	python3 scripts/plot_fraction.py results/v0.5/e4_fraction_p16 -o media/fraction_p16.png
+	python3 scripts/plot_fraction.py results/v0.5/e4_fraction_p16 -o media/fraction_p16.png --bars media/fraction_bars_p16.png
 	python3 scripts/plot_scaling.py results/v0.5/e5_scaling -o media/scaling_p64.png
 	if ls results/v0.4/hero/count/dump_*.xyz >/dev/null 2>&1; then \
 	  python3 scripts/make_hero.py results/v0.4/hero/off results/v0.4/hero/count -o media/hero.gif; fi

@@ -9,9 +9,10 @@ orange; black lines are the walls between them. Left: the walls are fixed, so a 
 atoms. Right: the walls move every 50 steps so that every rank holds the same number. The bar shows the
 busiest rank's atom count divided by the average (1 = perfectly balanced).*
 
-> **Status (Dec 1, 2026, v0.5):** walls move on one or all three axes, balancing either atom count or
-> measured time; all validation gates pass on the laptop and on USC's CARC cluster, and the CARC
-> experiments E1–E6 (up to 64 ranks) are in.
+> **Final submission (Dec 10, 2026, v1.0):** walls move on one or all three axes, balancing either atom
+> count or measured time; all validation gates pass on a laptop and on USC's CARC cluster, and
+> experiments E1–E6 ran on CARC with up to 64 ranks. Open questions are listed under
+> [Limitations](#7-limitations-and-future-work).
 
 ## 1. Project Overview
 

@@ -227,3 +227,15 @@ have deleted `build/mwmd` under E2 and E3 running from the same folder. E1 now r
 (slurm/README.md).
 
 **Decision:** merged, tagged v0.5.
+
+## v1.0: final submission (Dec 10, 2026)
+
+* After v0.5: the presentation script follows the course outline (problem, methods, expected results); a
+  plain-language run-time figure (`media/fraction_bars_p16.png`, `plot_fraction.py --bars`, same E4 runs)
+  sits before the E4 speedup plot; section 1 is renamed "Project Overview"; the README status says final.
+* No simulation code, inputs or results changed since v0.5, so its gate results (G1–G5 PASS on CARC and
+  the laptop) still apply.
+* Not done: the longer runs mentioned in the Dec 2 talk. The short scaling runs are listed under
+  Limitations.
+
+**Decision:** tagged v1.0.
